@@ -2,7 +2,7 @@
 // cache fallback (offline launch still works). Version bumps on each deploy
 // purge the old cache automatically.
 
-const CACHE_NAME = 'snapnote-v2';   // bump this (v3, v4...) if you ever want a forced cache purge
+const CACHE_NAME = 'snapnote-v3';   // bump this (v3, v4...) if you ever want a forced cache purge
 
 self.addEventListener('install', e => {
   self.skipWaiting();   // new worker activates immediately, doesn't wait for old pages to close
