@@ -125,13 +125,14 @@
 
   .cat {
     position: relative;
-    width: 100%;
+        width: 100%;
     aspect-ratio: 300 / 190;
     overflow: hidden;
+    container-type: inline-size;   /* children size themselves relative to the card */
     background: linear-gradient(160deg, var(--panel2), var(--panel));
     border: 1px solid rgba(255,255,255,.08);
-    border-radius: 18px;
-    padding: 18px 18px 16px;
+     border-radius: 6% / 9.5%;   /* percentage radius scales with the card — no more pill look */
+    padding: clamp(10px, 6cqw, 18px) clamp(10px, 6cqw, 18px) clamp(9px, 5.3cqw, 16px);
     cursor: pointer;
     transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s, border-color .2s;
     animation: floatIn .7s cubic-bezier(.2,.8,.2,1) backwards;
@@ -148,9 +149,9 @@
   .cat:active { transform: translateY(-1px) scale(.985); }
   .cat.dragging { opacity:.4; border-style:dashed; border-color:var(--accent); }
   .cat:not(.addCard):active { cursor:grabbing; }
-  .cat .name { font-size: 16px; font-weight: 700; display:flex; align-items:center; gap:8px;}
-  .cat .emoji { font-size: 22px; }
-  .cat .sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .cat .name { font-size: clamp(11px, 5.4cqw, 16px); font-weight: 700; display:flex; align-items:center; gap:8px;}
+  .cat .emoji { font-size: clamp(15px, 7.4cqw, 22px); }
+    .cat .sub { font-size: clamp(8px, 3.7cqw, 11px); color: var(--muted); margin-top: 3px; }
 
   /* BOLD OUTLINE TOGGLE — thick border whose color borrows the card's glow:
      red when hot (intensity scales with red count), yellow when warm,
@@ -170,29 +171,29 @@
   }
   .cat:hover .openCue, .cat:focus-visible .openCue { opacity: 1; transform: translateX(0); }
 
-  .counts { display: flex; gap: 8px; margin-top: 16px; }
+    .counts { display: flex; gap: clamp(4px, 2.7cqw, 8px); margin-top: clamp(8px, 5.4cqw, 16px); }
   .pill {
     display: flex; align-items: center; gap: 5px;
-    padding: 4px 10px; border-radius: 999px;
-    font-size: 12px; font-weight: 700;
+       padding: clamp(2px, 1.4cqw, 4px) clamp(5px, 3.4cqw, 10px); border-radius: 999px;
+    font-size: clamp(9px, 4.1cqw, 12px); font-weight: 700;
   }
   .pill.r { background: rgba(255,77,94,.16); color: var(--red); box-shadow: 0 0 14px rgba(255,77,94,.25) inset; }
   .pill.y { background: rgba(255,201,60,.13); color: var(--yellow); }
   .pill.g { background: rgba(61,220,132,.12); color: var(--green); }
-  .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .pill .dot { width: clamp(5px, 2.7cqw, 8px); height: clamp(5px, 2.7cqw, 8px); border-radius: 50%; }
   .pill.r .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
   .pill.y .dot { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
   .pill.g .dot { background: var(--green); }
 
-  .cat .total { position:absolute; top:16px; right:16px; font-size:11px; color:var(--muted); font-weight:600; }
+    .cat .total { position:absolute; top:clamp(8px, 5.4cqw, 16px); right:clamp(8px, 5.4cqw, 16px); font-size:clamp(8px, 3.7cqw, 11px); color:var(--muted); font-weight:600; }
   .heat {
-    position: absolute; inset: -2px; border-radius: 18px; pointer-events: none;
+      position: absolute; inset: -2px; border-radius: 6.2cqw; pointer-events: none;
     opacity: 0; transition: opacity .5s;
   }
   .cat.hot .heat {
     opacity: 1;
     border: 1px solid rgba(255,77,94, calc(.25 + .28*var(--glow,1)));
-    border-radius: 18px;
+       border-radius: 6.2cqw;
     box-shadow:
       0 0 calc(18px + 34px*var(--glow,1)) rgba(255,77,94, calc(.15 + .30*var(--glow,1))),
       0 0 calc(45px + 85px*var(--glow,1)) rgba(255,77,94, calc(.08 + .14*var(--glow,1)));
@@ -203,14 +204,14 @@
 
 
    /* NEW: .cat.outlined gets its own heat styling */
-  .cat.warm .heat { opacity: 1; box-shadow: 0 0 34px rgba(255,201,60,.25), 0 0 70px rgba(255,201,60,.08); border: 1px solid rgba(255,201,60,.4); border-radius: 18px; }
-  .heatbar { position:absolute; left:0; right:0; bottom:0; height:5px; border-radius:0 0 18px 18px; display:flex; overflow:hidden; }
+  .cat.warm .heat { opacity: 1; box-shadow: 0 0 34px rgba(255,201,60,.25), 0 0 70px rgba(255,201,60,.08); border: 1px solid rgba(255,201,60,.4); border-radius: 6.2cqw; }
+  .heatbar { position:absolute; left:0; right:0; bottom:0; height:clamp(3px, 1.7cqw, 5px); border-radius:0 0 6.2cqw 6.2cqw; display:flex; overflow:hidden; }
   .heatbar .seg { transition: flex-grow .4s; }
 
 /* ---------- ADD CATEGORY ---------- */
   .addCard { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-style:dashed; }
-  .addCard .addPlus { font-size:34px; color:var(--accent); transition:transform .2s; }
-  .addCard .addLabel { font-size:13px; color:var(--muted); font-weight:600; }
+    .addCard .addPlus { font-size:clamp(20px, 11.4cqw, 34px); color:var(--accent); transition:transform .2s; }
+    .addCard .addLabel { font-size:clamp(9px, 4.4cqw, 13px); color:var(--muted); font-weight:600; }
   .addCard:hover .addPlus { transform:scale(1.15); }
   #newCat { position:fixed; inset:0; z-index:56; background:rgba(8,7,14,.72); backdrop-filter:blur(10px); display:none; align-items:center; justify-content:center; }
   #newCat.show { display:flex; }
