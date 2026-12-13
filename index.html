@@ -120,7 +120,9 @@
 
     gap: 46px 56px;
     padding: 150px 20px 120px;
-    margin: 0;   /* centering now handled by #space's safe-center — auto margins reintroduce the clip bug */
+      margin: 0;   /* centering now handled by #space's safe-center — auto margins reintroduce the clip bug */
+    width: 100%;   /* Stage A touch-up: auto-fill needs a DEFINITE width to count columns honestly.
+                      A shrink-to-fit flex item starves auto-fill down to 1 column on wide screens. */
   }
 
   .cat {
