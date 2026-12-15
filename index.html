@@ -1266,9 +1266,19 @@ notesList.addEventListener('dragend', ()=>{
       const z = domZone ? (domZone.classList.contains('z-r')?'r':domZone.classList.contains('z-y')?'y':'g') : n.zone;
       if(z !== n.zone){ n.zone = z; n.p = z; } // DOM position wins — the lane you sit in is your truth
       const k = n.cat + '/' + n.zone;
-      n.idx = seen[k] = (seen[k] === undefined ? 0 : seen[k] + 1);
+
+
+
+   n.idx = seen[k] = (seen[k] === undefined ? 0 : seen[k] + 1);
     });
+    // touch-stamp: repositioning counts as an edit — the whole open category's
+    // arrangement (zone/p/idx) renews together, so the merge carries the
+    // freshest coherent sorting instead of one dragged note colliding with stale neighbors
+    if(currentCat) notes.forEach(n=>{ if(n.cat === currentCat.id) n.ts = Date.now(); });
     saveNotes();
+
+
+
     // re-scrunch: after the move, update each column's emptiness so lanes flex correctly
     notesList.querySelectorAll('.zoneCol').forEach(col=>{
       const has = col.querySelectorAll('.note').length > 0;
@@ -1673,6 +1683,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     const txt = editInput.value.trim();
     if(!txt){ editInput.focus(); return; }
       editTarget.txt = txt; editTarget.p = editPrio; editTarget.cat = editCatSel; editTarget.est = editEst;
+            editTarget.ts = Date.now();   // touch-stamp: every edit renews the merge referee's witness — last touch wins
      if(editTarget.zone !== editPrio){
       editTarget.zone = editPrio;
       editTarget.idx = maxIdx(editCatSel, editPrio) + 1;
