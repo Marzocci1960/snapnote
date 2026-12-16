@@ -373,6 +373,22 @@
     padding: 11px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
   }
   #closeSettings:hover { background: rgba(109,74,255,.3); }
+  
+  /* ---------- CATEGORY DELETE CONFIRM (Item 1 — shared popup chassis) ---------- */
+  #delCat { position: fixed; inset: 0; z-index: 58; background: rgba(8,7,14,.72); backdrop-filter: blur(6px);
+            display: none; align-items: center; justify-content: center; }
+  #delCat.show { display: flex; }
+  #delCatBox { width: min(420px, 92vw); background: linear-gradient(165deg, #211f38, var(--panel));
+               border: 1px solid rgba(109,74,255,.35); border-radius: 20px; padding: 22px;
+               box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: capIn .3s cubic-bezier(.2,.8,.2,1); }
+  #delCatTitle { font-size: 17px; font-weight: 700; margin-bottom: 2px; }
+  #delCatBox .subhead { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .fatBtn { display: block; width: 100%; padding: 13px; margin-bottom: 10px; border-radius: 12px;
+            border: 1.5px solid rgba(109,74,255,.55); background: rgba(109,74,255,.15); color: var(--text);
+            font-size: 14px; font-weight: 700; cursor: pointer; }
+  .fatBtn.danger { background: rgba(255,77,94,.15); border-color: rgba(255,77,94,.55); color: var(--red); }
+  .fatBtn.ghost { background: transparent; border-color: rgba(255,255,255,.12); color: var(--muted); }
+  #delCatDest { max-height: 260px; overflow-y: auto; margin-bottom: 6px; }
 
   /* ---------- CAPTURE OVERLAY ---------- */
   #capture {
@@ -544,7 +560,7 @@
   <div class="settingRow clickable" id="rowDelete">
       <div>
         <div class="label">Delete category</div>
-        <div class="desc">Removes this category and every note in it</div>
+                <div class="desc">Rescue its notes to another category — or delete everything</div>
       </div>
       <div class="status" id="deleteStatus">delete</div>
     </div>
@@ -570,6 +586,23 @@
 
 
 
+<!-- CATEGORY DELETE CONFIRM (Item 1) -->
+<div id="delCat">
+  <div id="delCatBox">
+    <h2 id="delCatTitle">Delete category</h2>
+    <div class="subhead" id="delCatSub"></div>
+    <div id="delCatBody">
+      <button id="delCatKeep" class="fatBtn">Delete category only — move notes to…</button>
+      <button id="delCatAll" class="fatBtn danger"></button>
+      <button id="delCatCancel" class="fatBtn ghost">Cancel</button>
+    </div>
+    <div id="delCatPicker" style="display:none">
+      <div class="subhead">Move its notes into:</div>
+      <div id="delCatDest"></div>
+      <button id="delCatBack" class="fatBtn ghost">← Back</button>
+    </div>
+  </div>
+</div>
 
 
 <!-- GLOBAL SETTINGS MENU -->
@@ -1400,26 +1433,65 @@ notesList.addEventListener('dragend', ()=>{
     setTimeout(()=>newCatName.focus(),50);
   }
   document.getElementById('rowRename').onclick = ()=>{ closeSettings(); openRename(); };
-   // DELETE CATEGORY — two-tap confirm; cascades to the category's notes
+
+
+
+
+
+   // DELETE CATEGORY — Item 1: popup confirm on the shared chassis. Two-tap arm retired.
+  // (deleteArmed stays declared — openSettings still resets it harmlessly.)
   let deleteArmed = false;
-  document.getElementById('rowDelete').onclick = ()=>{
+  const delCatEl = document.getElementById('delCat');
+
+  function openDelCat(){
     if(!currentCat) return;
-    if(!deleteArmed){
-      const cnt = notes.filter(n=>n.cat===currentCat.id).length;
-      document.getElementById('deleteStatus').textContent = cnt ? `Delete ${cnt} note${cnt!==1?'s':''} too?` : 'Sure? Tap again';
-      document.getElementById('rowDelete').classList.add('armed');
-      deleteArmed = true;
-      return;
-    }
+    const cnt = notes.filter(n=>n.cat===currentCat.id).length;
+    document.getElementById('delCatTitle').innerHTML = `${emojiTxt(currentCat)}${currentCat.name}`;
+    document.getElementById('delCatSub').textContent = cnt
+      ? `This category holds ${cnt} note${cnt!==1?'s':''}.` : 'This category is empty.';
+    document.getElementById('delCatKeep').style.display = cnt ? '' : 'none';   // nothing to rescue → hide the merciful path
+    document.getElementById('delCatAll').textContent = cnt
+      ? `Delete category AND its ${cnt} note${cnt!==1?'s':''}` : 'Delete this empty category';
+    document.getElementById('delCatBody').style.display = '';
+    document.getElementById('delCatPicker').style.display = 'none';
+    delCatEl.classList.add('show');
+  }
+  function closeDelCat(){ delCatEl.classList.remove('show'); }
+
+  document.getElementById('rowDelete').onclick = ()=>{ closeSettings(); openDelCat(); };
+  document.getElementById('delCatCancel').onclick = closeDelCat;
+  delCatEl.onclick = e=>{ if(e.target === delCatEl) closeDelCat(); };   // backdrop-tap = Cancel (mercy, everywhere)
+
+  function finishDelete(destId){
     const id = currentCat.id;
-    notes = notes.filter(n=>n.cat!==id);
+    if(destId){
+      notes.forEach(n=>{ if(n.cat === id){ n.cat = destId; n.ts = Date.now(); } }); // nids kept + ts stamped → merge sees a fresh category move
+    } else {
+      notes = notes.filter(n=>n.cat!==id);   // hard delete stays device-local (deletes never propagate)
+    }
     CATS = CATS.filter(c=>c.id!==id);
     saveNotes(); saveCats();
-    deleteArmed = false;
-    closeSettings();
+    closeDelCat();
     document.getElementById('backBtn').click(); // exits the now-deleted category cleanly
-    toast('Category deleted');
+    toast(destId ? 'Category deleted — notes moved ✓' : 'Category deleted');
+  }
+
+  document.getElementById('delCatAll').onclick = ()=> finishDelete(null);
+
+  document.getElementById('delCatKeep').onclick = ()=>{
+    const dest = document.getElementById('delCatDest');
+    dest.innerHTML = '';
+    CATS.filter(c=>c.id !== currentCat.id).forEach(c=>{
+      const b = document.createElement('button');
+      b.className = 'fatBtn';
+      b.innerHTML = `${emojiTxt(c)}${c.name}`;
+      b.onclick = ()=> finishDelete(c.id);
+      dest.appendChild(b);
+    });
+    document.getElementById('delCatBody').style.display = 'none';
+    document.getElementById('delCatPicker').style.display = '';
   };
+  document.getElementById('delCatBack').onclick = ()=> openDelCat();
 
 
 
@@ -1561,6 +1633,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     if(e.key==='Escape'){
        if(editEl && editEl.classList.contains('show')) closeEdit();
       else if(newCatEl.classList.contains('show')) closeNewCat();
+            else if(delCatEl.classList.contains('show')) closeDelCat();
       else if(catSettings.classList.contains('show')) closeSettings();
       else if(currentCat) document.getElementById('backBtn').click();
     }
