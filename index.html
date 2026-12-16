@@ -188,6 +188,9 @@
     background: var(--ringWash, none);
     transition: box-shadow .4s, background .4s;
   }
+  /* ITEM 5 — heatbar revived for 'bar' card style; lives at the card's foot */
+  .heatbar { position:absolute; left:0; right:0; bottom:0; height:clamp(3px, 1.7cqw, 5px); border-radius:0 0 6.2cqw 6.2cqw; display:flex; overflow:hidden; }
+  .heatbar .seg { transition: flex-grow .4s; }
 
 /* ---------- ADD CATEGORY ---------- */
   .addCard { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-style:dashed; }
@@ -660,6 +663,17 @@
       <button class="colBtn" data-layout="stack">Stack</button>
       <button class="colBtn" data-layout="lanes">Lanes</button>
     </div>
+        <div class="settingRow" style="border-bottom:none; padding-bottom:2px;">
+      <div>
+        <div class="label">Card style</div>
+        <div class="desc">Vivid rings, muted rings, or the classic health bar</div>
+      </div>
+    </div>
+    <div class="colsRow" id="styleRow">
+      <button class="colBtn" data-style="vivid">Vivid</button>
+      <button class="colBtn" data-style="muted">Muted</button>
+      <button class="colBtn" data-style="bar">Bar</button>
+    </div>
       <div class="settingRow clickable" id="rowImport">
       <div>
         <div class="label">Import backup</div>
@@ -681,7 +695,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
-            <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road A · v73</div>
+            <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road A · v74</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
@@ -780,7 +794,16 @@
 
 // ---------- SETTINGS ----------
   const SETTINGS_KEY = 'snapnote_settings_v1';
-  let settings = { cols: 3, shortcuts: false, layout: 'auto' };
+    let settings = { cols: 3, shortcuts: false, layout: 'auto', ringStyle: 'vivid' };
+      // ITEM 5 — ring palettes per style. Vivid = loud heir-of-glow; Muted = professional
+  // rim-lighting; Bar skips rings entirely and revives the health bar at the card's foot.
+  const RING_PALETTES = {
+    vivid: { r:'#ff4d5e', y:'#ffc93c', g:'#3ddc84',
+             washR:'rgba(255,77,94,.14)', washY:'rgba(255,201,60,.13)', washG:'rgba(61,220,132,.12)' },
+    muted: { r:'#9c3540', y:'#b5892f', g:'#3f7a55',
+             washR:'rgba(156,53,64,.16)', washY:'rgba(181,137,47,.15)', washG:'rgba(63,122,85,.14)' }
+  };
+
     function applyColsVar(){
     // Stage A: 'auto' clears the override → grid falls back to fluid auto-fill;
     // a number (1-5) forces that many columns via --gridCols.
@@ -790,7 +813,7 @@
   }
   function loadSettings(){
     const s = localStorage.getItem(SETTINGS_KEY);
-    if(s){ try {  settings =Object.assign({ cols: 3, shortcuts: false, layout: 'auto' }, JSON.parse(s)); } catch(e){} }
+    if(s){ try {  settings =Object.assign({ cols: 3, shortcuts: false, layout: 'auto', ringStyle: 'vivid' }, JSON.parse(s)); } catch(e){} }
    if(settings.cols !== 'auto' && (typeof settings.cols !== 'number' || settings.cols < 1 || settings.cols > 5)) settings.cols = 3;
     applyColsVar();
   }
@@ -974,41 +997,51 @@ function loadCats(){
           ${!total? '<div class="sub" style="margin:0">empty</div>':''}
         </div>
         <div class="openCue">view notes →</div>
-
-
-
-
-
-
-
-
               `;
-      // ITEM 5 — census rings: stacked inset bands, red outermost → green innermost.
-      // Adaptive unit: full-fat 0.7cqw per note, capped so total depth ≤ 12.7cqw (20% of card height).
-      // White beacon ring (~1.3cqw) paints outermost when the category is outlined.
+
+
+
+
+
+
+           // ITEM 5 — census rings, style-aware. Bands live in the padding band:
+      // 0.7cqw per note full-fat, capped at 6cqw total — rings NEVER touch content.
       {
-        const bands = [];
-        if(c.outline) bands.push(['#f0f0fa', 1.3]);
-        if(r) bands.push(['#ff4d5e', r]);
-        if(y) bands.push(['#ffc93c', y]);
-        if(g) bands.push(['#3ddc84', g]);
-        if(bands.length){
-          const totalUnits = bands.reduce((s,b)=> s + b[1], 0);
-          const unit = Math.min(0.7, 12.7 / Math.max(totalUnits, 1));
-          let depth = 0, shadows = [];
-          bands.forEach(([col, w])=>{ depth += w * unit; shadows.push(`inset 0 0 0 ${depth.toFixed(2)}cqw ${col}`); });
-          el.style.setProperty('--ringShadow', shadows.join(', '));
-        } else { el.style.removeProperty('--ringShadow'); }
-        // inner wash — dominant level only; any tie = no wash at all
-        let wash = 'none';
-        if(r>y && r>g)      wash = 'radial-gradient(ellipse at center, rgba(255,77,94,.14), transparent 70%)';
-        else if(y>r && y>g) wash = 'radial-gradient(ellipse at center, rgba(255,201,60,.13), transparent 70%)';
-        else if(g>r && g>y) wash = 'radial-gradient(ellipse at center, rgba(61,220,132,.12), transparent 70%)';
-        el.style.setProperty('--ringWash', wash);
+        const pal = RING_PALETTES[settings.ringStyle] || RING_PALETTES.vivid;
+        if(settings.ringStyle === 'bar'){
+          // classic health bar revives at the card's foot; proportions carry the story
+          if(r+y+g){
+            const hb = document.createElement('div');
+            hb.className = 'heatbar';
+            hb.innerHTML =
+              `<div class="seg" style="flex-grow:${r};background:${pal.r}"></div>` +
+              `<div class="seg" style="flex-grow:${y};background:${pal.y}"></div>` +
+              `<div class="seg" style="flex-grow:${g};background:${pal.g}"></div>`;
+            el.appendChild(hb);            // empty category = naked card in every style
+          }
+          el.style.removeProperty('--ringShadow');
+          el.style.removeProperty('--ringWash');
+        } else {
+          const bands = [];
+          if(c.outline) bands.push(['#f0f0fa', 1.3]);   // white beacon, outermost, watch-me marker
+          if(r) bands.push([pal.r, r]);
+          if(y) bands.push([pal.y, y]);
+          if(g) bands.push([pal.g, g]);
+          if(bands.length){
+            const totalUnits = bands.reduce((s,b)=> s + b[1], 0);
+            const unit = Math.min(0.7, 6 / Math.max(totalUnits, 1));   // 6cqw cap: rings stay in the padding band
+            let depth = 0, shadows = [];
+            bands.forEach(([col, w])=>{ depth += w * unit; shadows.push(`inset 0 0 0 ${depth.toFixed(2)}cqw ${col}`); });
+            el.style.setProperty('--ringShadow', shadows.join(', '));
+          } else { el.style.removeProperty('--ringShadow'); }
+          // inner wash — dominant level only; any tie = no wash at all
+          let wash = 'none';
+          if(r>y && r>g)      wash = `radial-gradient(ellipse at center, ${pal.washR}, transparent 70%)`;
+          else if(y>r && y>g) wash = `radial-gradient(ellipse at center, ${pal.washY}, transparent 70%)`;
+          else if(g>r && g>y) wash = `radial-gradient(ellipse at center, ${pal.washG}, transparent 70%)`;
+          el.style.setProperty('--ringWash', wash);
+        }
       }
-
-
-
 
 
 
@@ -1579,7 +1612,8 @@ notesList.addEventListener('dragend', ()=>{
     document.getElementById('shortcutsStatus').textContent = settings.shortcuts ? 'ON' : 'OFF';
     document.getElementById('rowShortcuts').classList.toggle('on', settings.shortcuts);
       document.querySelectorAll('#layoutRow .colBtn').forEach(b=>b.classList.toggle('sel', b.dataset.layout===(settings.layout||'auto')));
-    globalEl.classList.add('show');
+          syncStyleButtons();
+      globalEl.classList.add('show');
   };
   document.getElementById('globalClose').onclick = ()=> globalEl.classList.remove('show');
     globalEl.onclick = e=>{ if(e.target===globalEl){ globalEl.classList.remove('show'); disarmImport(); } };
@@ -1598,6 +1632,20 @@ notesList.addEventListener('dragend', ()=>{
     };
   });
   window.matchMedia('(min-width: 900px)').addEventListener('change', applyLayout);
+    // ITEM 5 — card style switcher: live re-render, no reload
+  function syncStyleButtons(){
+    document.querySelectorAll('#styleRow .colBtn').forEach(b=> b.classList.toggle('sel', b.dataset.style === (settings.ringStyle || 'vivid')));
+  }
+  document.querySelectorAll('#styleRow .colBtn').forEach(b=>{
+    b.onclick = ()=>{
+      settings.ringStyle = b.dataset.style;
+      saveSettings();
+      syncStyleButtons();
+      renderSpace();
+      toast('Card style: ' + ({vivid:'Vivid rings', muted:'Muted rings', bar:'Health bar'})[settings.ringStyle] + ' ✓');
+    };
+  });
+  syncStyleButtons();
   applyLayout();
   document.getElementById('rowShortcuts').onclick = ()=>{
     settings.shortcuts = !settings.shortcuts;
@@ -1948,7 +1996,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     if(mode === 'replace'){
       CATS = inCats; notes = inNotes;
       if(raw.settings && typeof raw.settings === 'object'){
-        settings = Object.assign({ cols: 3, shortcuts: false, layout: 'auto' }, raw.settings);
+               settings = Object.assign({ cols: 3, shortcuts: false, layout: 'auto', ringStyle: 'vivid' }, raw.settings);
        if(settings.cols !== 'auto' && (typeof settings.cols !== 'number' || settings.cols < 1 || settings.cols > 5)) settings.cols = 3;
         saveSettings();
         applyColsVar();
