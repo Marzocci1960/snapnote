@@ -389,6 +389,16 @@
   .fatBtn.danger { background: rgba(255,77,94,.15); border-color: rgba(255,77,94,.55); color: var(--red); }
   .fatBtn.ghost { background: transparent; border-color: rgba(255,255,255,.12); color: var(--muted); }
   #delCatDest { max-height: 260px; overflow-y: auto; margin-bottom: 6px; }
+  
+  /* ---------- NOTE DELETE CONFIRM (Item 6 — same chassis) ---------- */
+  #delNote { position: fixed; inset: 0; z-index: 58; background: rgba(8,7,14,.72); backdrop-filter: blur(6px);
+             display: none; align-items: center; justify-content: center; }
+  #delNote.show { display: flex; }
+  #delNoteBox { width: min(360px, 92vw); background: linear-gradient(165deg, #211f38, var(--panel));
+                border: 1px solid rgba(109,74,255,.35); border-radius: 20px; padding: 22px;
+                box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: capIn .3s cubic-bezier(.2,.8,.2,1);
+                text-align: center; }
+  #delNoteBox .subhead { font-size: 12px; color: var(--muted); margin: 4px 0 16px; }
 
   /* ---------- CAPTURE OVERLAY ---------- */
   #capture {
@@ -604,6 +614,14 @@
   </div>
 </div>
 
+<!-- NOTE DELETE CONFIRM (Item 6) -->
+<div id="delNote">
+  <div id="delNoteBox">
+    <h2>Delete this note?</h2>
+    <button id="delNoteYes" class="fatBtn danger">Delete</button>
+    <button id="delNoteNo" class="fatBtn ghost">Cancel</button>
+  </div>
+</div>
 
 <!-- GLOBAL SETTINGS MENU -->
 <div id="globalSettings">
@@ -903,7 +921,7 @@ function loadCats(){
     row.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${PRIOS[n.p].label} · ${relTime(n.ts)}</div></div>
   <button class="del" title="Delete">✕</button>`;
-    row.querySelector('.del').onclick = ()=>{ notes.splice(notes.indexOf(n),1); saveNotes(); openCat(currentCat); renderSpace(); };
+      row.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
     row.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
   }
   function relTime(ts){
@@ -1087,7 +1105,7 @@ function loadCats(){
         el.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${PRIOS[n.p].label} · ${relTime(n.ts)}</div></div>
   <button class="del" title="Delete">✕</button>`;
-        el.querySelector('.del').onclick = ()=>{ notes.splice(notes.indexOf(n),1); saveNotes(); openCat(c); renderSpace(); };
+              el.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
         el.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
         el.draggable = true;
         el.dataset.nid = n.nid;   // v3: identity travels with the row, not its array position
@@ -1492,6 +1510,27 @@ notesList.addEventListener('dragend', ()=>{
     document.getElementById('delCatPicker').style.display = '';
   };
   document.getElementById('delCatBack').onclick = ()=> openDelCat();
+  
+  // ---------- NOTE DELETE CONFIRM (Item 6) — one popup, both entry points ----------
+  const delNoteEl = document.getElementById('delNote');
+  let delNoteNid = null, delNoteViaEdit = false;
+  function openDelNote(nid, viaEdit){
+    delNoteNid = nid; delNoteViaEdit = !!viaEdit;
+    delNoteEl.classList.add('show');
+  }
+  function closeDelNote(){ delNoteEl.classList.remove('show'); delNoteNid = null; delNoteViaEdit = false; }
+  document.getElementById('delNoteNo').onclick = closeDelNote;
+  delNoteEl.onclick = e=>{ if(e.target === delNoteEl) closeDelNote(); };   // backdrop-tap = Cancel (mercy, everywhere)
+  document.getElementById('delNoteYes').onclick = ()=>{
+    const n = findByNid(delNoteNid);
+    if(n){ notes.splice(notes.indexOf(n), 1); saveNotes(); }   // confirmed = deleted immediately — no undo, no amnesty (sealed ruling)
+    const wasEdit = delNoteViaEdit;
+    closeDelNote();
+    if(wasEdit) closeEdit();
+    renderSpace();
+    toast('Note deleted');
+    if(currentCat) openCat(currentCat);
+  };
 
 
 
@@ -1631,7 +1670,8 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
   // keyboard shortcuts
   document.addEventListener('keydown', e=>{
     if(e.key==='Escape'){
-       if(editEl && editEl.classList.contains('show')) closeEdit();
+            if(delNoteEl.classList.contains('show')) closeDelNote();   // Item 6 popup outranks the edit box beneath it
+      else if(editEl && editEl.classList.contains('show')) closeEdit();
       else if(newCatEl.classList.contains('show')) closeNewCat();
             else if(delCatEl.classList.contains('show')) closeDelCat();
       else if(catSettings.classList.contains('show')) closeSettings();
@@ -1780,12 +1820,9 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     if(currentCat) openCat(currentCat);
   };
   document.getElementById('editCancel').onclick = closeEdit;
-  document.getElementById('editDelete').onclick = ()=>{
+   document.getElementById('editDelete').onclick = ()=>{
     if(!editTarget) return;
-    notes.splice(notes.indexOf(editTarget), 1);
-    saveNotes(); closeEdit(); renderSpace();
-    toast('Note deleted');
-    if(currentCat) openCat(currentCat);
+    openDelNote(editTarget.nid, true);   // Item 6: same confirm popup — edit box stays open beneath; Cancel preserves the editing session
   };
   editEl.onclick = e=>{ if(e.target === editEl) closeEdit(); };
  function setEditEst(v){
