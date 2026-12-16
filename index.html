@@ -951,8 +951,14 @@ function loadCats(){
       if(found) openCat(found);
     }
   });
-  // ---------- DRAG & DROP REORDER ----------
-     grid.addEventListener('dragover', e=>{
+    // ---------- DRAG & DROP REORDER ----------
+  grid.addEventListener('dragstart', e=>{
+    const cardEl = e.target.closest('.cat');
+    if(!cardEl || cardEl.classList.contains('addCard')){ e.preventDefault(); return; }
+    cardEl.classList.add('dragging');
+    e.dataTransfer.setData('text/plain', ''); // required for Firefox to start the drag
+  });
+   grid.addEventListener('dragover', e=>{
     e.preventDefault(); // REQUIRED — without this the browser refuses to drop
     const dragging = grid.querySelector('.dragging');
     if(!dragging) return;
@@ -976,10 +982,6 @@ function loadCats(){
     if(after) over.insertAdjacentElement('afterend', dragging);
     else      over.insertAdjacentElement('beforebegin', dragging);
   });
-
-
-
-
 
   grid.addEventListener('dragend', ()=>{
     const dragging = grid.querySelector('.dragging');
