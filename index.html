@@ -1844,7 +1844,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     setEditPrio(n.p);
     setEditEst(n.est || 'unset');
     editEl.classList.add('show');
-    setTimeout(()=>editInput.focus(), 50);
+      setTimeout(()=>{ autoGrow(editInput); editInput.focus(); }, 50);   // size AFTER the box is visible — hidden elements report scrollHeight 0
   }
   function closeEdit(){ editEl.classList.remove('show'); editTarget = null; }
    editInput.addEventListener('input', ()=> autoGrow(editInput));   // ITEM 8/10: same auto-grow; Enter types newlines in here too
