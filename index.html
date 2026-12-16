@@ -399,6 +399,16 @@
                 box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: capIn .3s cubic-bezier(.2,.8,.2,1);
                 text-align: center; }
   #delNoteBox .subhead { font-size: 12px; color: var(--muted); margin: 4px 0 16px; }
+  
+  /* ---------- CAPTURE DISCARD CONFIRM (Item 9 — same chassis) ---------- */
+  #discConf { position: fixed; inset: 0; z-index: 58; background: rgba(8,7,14,.72); backdrop-filter: blur(6px);
+              display: none; align-items: center; justify-content: center; }
+  #discConf.show { display: flex; }
+  #discConfBox { width: min(360px, 92vw); background: linear-gradient(165deg, #211f38, var(--panel));
+                 border: 1px solid rgba(109,74,255,.35); border-radius: 20px; padding: 22px;
+                 box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: capIn .3s cubic-bezier(.2,.8,.2,1);
+                 text-align: center; }
+  #discConfBox h2 { font-size: 15px; font-weight: 600; color: var(--muted); margin-bottom: 14px; }
 
   /* ---------- CAPTURE OVERLAY ---------- */
   #capture {
@@ -620,6 +630,14 @@
     <h2>Delete this note?</h2>
     <button id="delNoteYes" class="fatBtn danger">Delete</button>
     <button id="delNoteNo" class="fatBtn ghost">Cancel</button>
+  </div>
+</div>
+<!-- CAPTURE DISCARD CONFIRM (Item 9) -->
+<div id="discConf">
+  <div id="discConfBox">
+    <h2>Discard this note?</h2>
+    <button id="discKeep" class="fatBtn">Keep writing</button>
+    <button id="discGo" class="fatBtn danger">Discard</button>
   </div>
 </div>
 
@@ -1635,7 +1653,22 @@ if(settings.cols !== 'auto' && (typeof settings.cols !== 'number' || settings.co
 
   document.getElementById('fab').onclick = openCap;
   document.getElementById('cancelBtn').onclick = closeCap;
-  cap.onclick = e=>{ if(e.target===cap) closeCap(); };
+   // ITEM 9 — one mercy routine, shared by backdrop tap and Escape:
+  // empty box closes instantly (no interrogation); typed text gets asked once.
+  function capBackdropClose(){
+    if(input.value.trim()) discConfEl.classList.add('show');   // typed text → discard-confirm popup
+    else closeCap();                                           // empty = no interrogation, no secret stash
+  }
+  cap.onclick = e=>{ if(e.target===cap) capBackdropClose(); };
+
+  // ---------- CAPTURE DISCARD CONFIRM (Item 9) ----------
+  const discConfEl = document.getElementById('discConf');
+  document.getElementById('discKeep').onclick = ()=> discConfEl.classList.remove('show');          // Keep writing = back to the box, text intact
+  discConfEl.onclick = e=>{ if(e.target === discConfEl) discConfEl.classList.remove('show'); };   // backdrop-tap on popup = Keep writing (mercy)
+  document.getElementById('discGo').onclick = ()=>{                                             // Discard means discard — no draft stash behind a confirmed discard
+    discConfEl.classList.remove('show');
+    closeCap();
+  };
 document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     b.onclick = ()=>{
       selEst = b.dataset.est;
@@ -1670,7 +1703,9 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
   // keyboard shortcuts
   document.addEventListener('keydown', e=>{
     if(e.key==='Escape'){
-            if(delNoteEl.classList.contains('show')) closeDelNote();   // Item 6 popup outranks the edit box beneath it
+                if(discConfEl.classList.contains('show')) discConfEl.classList.remove('show');   // Item 9 popup outranks all — Escape means Keep writing
+      else if(delNoteEl.classList.contains('show')) closeDelNote();
+      else if(cap.classList.contains('show')) capBackdropClose(); // Item 9: Escape in capture = same mercy as backdrop tap (fixes latent exit-the-category Escape bug)
       else if(editEl && editEl.classList.contains('show')) closeEdit();
       else if(newCatEl.classList.contains('show')) closeNewCat();
             else if(delCatEl.classList.contains('show')) closeDelCat();
