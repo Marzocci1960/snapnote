@@ -99,7 +99,7 @@
     position: absolute; inset: 0;
     display: flex; align-items: safe center; justify-content: safe center;   /* "safe": fall back to start when centering would clip */
     transition: opacity .3s;
-    overflow-y: auto; #space { overflow-y: auto; overflow-x: auto; };
+       overflow-y: auto; overflow-x: auto;
     scrollbar-gutter: stable both-edges;   /* reserve scrollbar space symmetrically so centered content stays truly centered */
      
   }
@@ -155,14 +155,7 @@
   .cat .emoji { font-size: clamp(15px, 7.4cqw, 22px); }
     .cat .sub { font-size: clamp(8px, 3.7cqw, 11px); color: var(--muted); margin-top: 3px; }
 
-  /* BOLD OUTLINE TOGGLE — thick border whose color borrows the card's glow:
-     red when hot (intensity scales with red count), yellow when warm,
-     bright white when calm. The .heat overlay already paints the glow
-     border, so we just thicken it and clear the plain border underneath. */
-  .cat.outlined { border: 3px solid rgba(240,240,250,.9); }
-  .cat.outlined.hot, .cat.outlined.warm { border-color: transparent; }
-  .cat.outlined.hot .heat, .cat.outlined.warm .heat { border-width: 3px; }
-  .cat.outlined.warm .heat { border-color: rgba(255,201,60,.75); }
+  /* ITEM 5 — outline retired as a CSS border; reincarnated as the white beacon ring, painted outermost by JS when c.outline is set. */
 
   .openCue {
     position: absolute; right: 16px; bottom: 16px;
@@ -186,34 +179,20 @@
   .pill.r .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
   .pill.y .dot { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
   .pill.g .dot { background: var(--green); }
-
-    .cat .total { position:absolute; top:clamp(8px, 5.4cqw, 16px); right:clamp(8px, 5.4cqw, 16px); font-size:clamp(8px, 3.7cqw, 11px); color:var(--muted); font-weight:600; }
+   /* ITEM 5 — CENSUS RINGS: .heat repaints from glow-painter to ring-painter.
+     JS draws per-card concentric bands via stacked inset shadows (--ringShadow)
+     plus a dominant-level interior wash (--ringWash). */
   .heat {
-      position: absolute; inset: -2px; border-radius: 6.2cqw; pointer-events: none;
-    opacity: 0; transition: opacity .5s;
+      position: absolute; inset: 0; border-radius: 6.2cqw; pointer-events: none;
+    box-shadow: var(--ringShadow, none);
+    background: var(--ringWash, none);
+    transition: box-shadow .4s, background .4s;
   }
-  .cat.hot .heat {
-    opacity: 1;
-    border: 1px solid rgba(255,77,94, calc(.25 + .28*var(--glow,1)));
-       border-radius: 6.2cqw;
-    box-shadow:
-      0 0 calc(18px + 34px*var(--glow,1)) rgba(255,77,94, calc(.15 + .30*var(--glow,1))),
-      0 0 calc(45px + 85px*var(--glow,1)) rgba(255,77,94, calc(.08 + .14*var(--glow,1)));
-  }
-
-
-
-
-
-   /* NEW: .cat.outlined gets its own heat styling */
-  .cat.warm .heat { opacity: 1; box-shadow: 0 0 34px rgba(255,201,60,.25), 0 0 70px rgba(255,201,60,.08); border: 1px solid rgba(255,201,60,.4); border-radius: 6.2cqw; }
-  .heatbar { position:absolute; left:0; right:0; bottom:0; height:clamp(3px, 1.7cqw, 5px); border-radius:0 0 6.2cqw 6.2cqw; display:flex; overflow:hidden; }
-  .heatbar .seg { transition: flex-grow .4s; }
 
 /* ---------- ADD CATEGORY ---------- */
   .addCard { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; border-style:dashed; }
-    .addCard .addPlus { font-size:clamp(20px, 11.4cqw, 34px); color:var(--accent); transition:transform .2s; }
-    .addCard .addLabel { font-size:clamp(9px, 4.4cqw, 13px); color:var(--muted); font-weight:600; }
+  .addCard .addPlus { font-size:clamp(20px, 11.4cqw, 34px); color:var(--accent); transition:transform .2s; }
+  .addCard .addLabel { font-size:clamp(9px, 4.4cqw, 13px); color:var(--muted); font-weight:600; }
   .addCard:hover .addPlus { transform:scale(1.15); }
   #newCat { position:fixed; inset:0; z-index:56; background:rgba(8,7,14,.72); backdrop-filter:blur(10px); display:none; align-items:center; justify-content:center; }
   #newCat.show { display:flex; }
@@ -222,7 +201,6 @@
   #newCatBox input { width:100%; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); color:var(--text); font-size:16px; padding:12px 14px; border-radius:12px; outline:none; margin-bottom:10px; }
   #newCatBox input:focus { border-color:var(--accent); }
   .newCatActions { display:flex; gap:10px; margin-top:6px; }
-  #newCatCancel { background: transparent; color: var(--muted); border:none; cursor:pointer; }
   #newCatSave { flex:1; background:var(--accent); color:#fff; border:none; padding:12px; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; }
   #newCatCancel { background: transparent; color: var(--muted); border: none; padding: 12px 8px; cursor: pointer; font-size: 14px; }
   #newCatCancel:hover { color: var(--text); }
@@ -703,6 +681,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
+            <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road A · v73</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
@@ -972,7 +951,7 @@ function loadCats(){
     CATS.forEach((c,i)=>{
       const r = countFor(c.id,'r'), y = countFor(c.id,'y'), g = countFor(c.id,'g'), total = r+y+g;
       const el = document.createElement('div');
-      el.className = 'cat' + (r>0 ? ' hot' : (y>1 ? ' warm' : '')) + (c.outline ? ' outlined' : '');
+           el.className = 'cat' + (c.outline ? ' outlined' : '');
       el.style.animationDelay = (i*0.08)+'s';
       el.tabIndex = 0;
       el.setAttribute('role','button');
@@ -988,7 +967,6 @@ function loadCats(){
 
 
         <div class="sub">${total} note${total!==1?'s':''} captured</div>
-        <div class="total">${r>0?'🔥':''}</div>
         <div class="counts">
           ${r? `<div class="pill r"><span class="dot"></span>${r}</div>`:''}
           ${y? `<div class="pill y"><span class="dot"></span>${y}</div>`:''}
@@ -996,12 +974,46 @@ function loadCats(){
           ${!total? '<div class="sub" style="margin:0">empty</div>':''}
         </div>
         <div class="openCue">view notes →</div>
-        <div class="heatbar">
-          <div class="seg" style="flex-grow:${r};background:#ff4d5e"></div>
-          <div class="seg" style="flex-grow:${y};background:#ffc93c"></div>
-          <div class="seg" style="flex-grow:${g};background:#3ddc84"></div>
-        </div>`;
-         el.style.setProperty('--glow', Math.min(r/2.5, 3));
+
+
+
+
+
+
+
+
+              `;
+      // ITEM 5 — census rings: stacked inset bands, red outermost → green innermost.
+      // Adaptive unit: full-fat 0.7cqw per note, capped so total depth ≤ 12.7cqw (20% of card height).
+      // White beacon ring (~1.3cqw) paints outermost when the category is outlined.
+      {
+        const bands = [];
+        if(c.outline) bands.push(['#f0f0fa', 1.3]);
+        if(r) bands.push(['#ff4d5e', r]);
+        if(y) bands.push(['#ffc93c', y]);
+        if(g) bands.push(['#3ddc84', g]);
+        if(bands.length){
+          const totalUnits = bands.reduce((s,b)=> s + b[1], 0);
+          const unit = Math.min(0.7, 12.7 / Math.max(totalUnits, 1));
+          let depth = 0, shadows = [];
+          bands.forEach(([col, w])=>{ depth += w * unit; shadows.push(`inset 0 0 0 ${depth.toFixed(2)}cqw ${col}`); });
+          el.style.setProperty('--ringShadow', shadows.join(', '));
+        } else { el.style.removeProperty('--ringShadow'); }
+        // inner wash — dominant level only; any tie = no wash at all
+        let wash = 'none';
+        if(r>y && r>g)      wash = 'radial-gradient(ellipse at center, rgba(255,77,94,.14), transparent 70%)';
+        else if(y>r && y>g) wash = 'radial-gradient(ellipse at center, rgba(255,201,60,.13), transparent 70%)';
+        else if(g>r && g>y) wash = 'radial-gradient(ellipse at center, rgba(61,220,132,.12), transparent 70%)';
+        el.style.setProperty('--ringWash', wash);
+      }
+
+
+
+
+
+
+
+        
       grid.appendChild(el);
     });
     const add = document.createElement('div');
@@ -2061,12 +2073,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
       .catch(err=>{ if(err && err.name !== 'AbortError') toast('Share failed — downloading instead'), exportBackup(); });
   }
   document.getElementById('rowShare').onclick = shareBackup;
-  renderSpace();
-</script>
-<script>
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-</script>
-  renderSpace();
+   renderSpace();
 </script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
