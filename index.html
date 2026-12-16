@@ -952,25 +952,29 @@ function loadCats(){
     }
   });
   // ---------- DRAG & DROP REORDER ----------
-  grid.addEventListener('dragstart', e=>{
-    const cardEl = e.target.closest('.cat');
-    if(!cardEl || cardEl.classList.contains('addCard')){ e.preventDefault(); return; }
-    cardEl.classList.add('dragging');
-    e.dataTransfer.setData('text/plain', ''); // required for Firefox to start the drag
-  });
-   grid.addEventListener('dragover', e=>{
+     grid.addEventListener('dragover', e=>{
     e.preventDefault(); // REQUIRED — without this the browser refuses to drop
     const dragging = grid.querySelector('.dragging');
     if(!dragging) return;
     const over = e.target.closest('.cat');
     if(!over || over === dragging || over.classList.contains('addCard')) return;
-    // SWAP: trade places with the card under the cursor, nothing else moves
-    const placeholder = document.createElement('div');
-    placeholder.style.display = 'none';
-    over.after(placeholder);
-    dragging.after(over);
-    placeholder.after(dragging);
-    placeholder.remove();
+
+    // ITEM 3 — live insert-before/after reflow (words on a page, not swaps).
+    // Decision by cursor HALF of the hovered card, respecting grid reading
+    // order: left/right in multi-column, top/bottom when 1 column tall.
+    const gridCols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const r = over.getBoundingClientRect();
+    const vertical = gridCols <= 1;
+    const after = vertical
+      ? (e.clientY - r.top) > r.height/2
+      : (e.clientX - r.left) > r.width/2;
+
+    // Move the DRAGGED CARD's own position — ripple happens by virtue of
+    // it taking a new slot; no phantom element needs to live in the grid
+    // (dragend rebuilds order from .cat elements and ignores the dragged
+    // card's transient mid-grid position, so no placeholder corruption).
+    if(after) over.insertAdjacentElement('afterend', dragging);
+    else      over.insertAdjacentElement('beforebegin', dragging);
   });
 
 
