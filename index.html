@@ -1008,7 +1008,9 @@ function loadCats(){
   function renderSpace(){
     grid.innerHTML = '';
     CATS.forEach((c,i)=>{
-      const r = countFor(c.id,'r'), y = countFor(c.id,'y'), g = countFor(c.id,'g'), total = r+y+g;
+           // R2: counts computed from the category's level REGISTRY, not hardcoded r/y/g
+      const cnts = levelsOf(c).map(l => ({ l, n: countFor(c.id, l.id) }));
+      const total = cnts.reduce((s,e)=>s+e.n, 0);
       const el = document.createElement('div');
            el.className = 'cat' + (c.outline ? ' outlined' : '');
       el.style.animationDelay = (i*0.08)+'s';
@@ -1025,11 +1027,9 @@ function loadCats(){
 
 
 
-        <div class="sub">${total} note${total!==1?'s':''} captured</div>
+               <div class="sub">${total} note${total!==1?'s':''} captured</div>
         <div class="counts">
-          ${r? `<div class="pill r"><span class="dot"></span>${r}</div>`:''}
-          ${y? `<div class="pill y"><span class="dot"></span>${y}</div>`:''}
-          ${g? `<div class="pill g"><span class="dot"></span>${g}</div>`:''}
+          ${cnts.map(e => e.n ? `<div class="pill ${e.l.color}"><span class="dot"></span>${e.n}</div>` : '').join('')}
           ${!total? '<div class="sub" style="margin:0">empty</div>':''}
         </div>
         <div class="openCue">view notes →</div>
@@ -1045,24 +1045,20 @@ function loadCats(){
       {
         const pal = RING_PALETTES[settings.ringStyle] || RING_PALETTES.vivid;
         if(settings.ringStyle === 'bar'){
-          // classic health bar revives at the card's foot; proportions carry the story
-          if(r+y+g){
+                   // classic health bar revives at the card's foot; proportions carry the story
+          if(total){
             const hb = document.createElement('div');
             hb.className = 'heatbar';
-            hb.innerHTML =
-              `<div class="seg" style="flex-grow:${r};background:${pal.r}"></div>` +
-              `<div class="seg" style="flex-grow:${y};background:${pal.y}"></div>` +
-              `<div class="seg" style="flex-grow:${g};background:${pal.g}"></div>`;
+            hb.innerHTML = cnts.filter(e => e.n > 0).map(e =>
+              `<div class="seg" style="flex-grow:${e.n};background:${pal[e.l.color]}"></div>`).join('');
             el.appendChild(hb);            // empty category = naked card in every style
           }
           el.style.removeProperty('--ringShadow');
           el.style.removeProperty('--ringWash');
         } else {
-          const bands = [];
+                  const bands = [];
           if(c.outline) bands.push(['#f0f0fa', 1.3]);   // white beacon, outermost, watch-me marker
-          if(r) bands.push([pal.r, r]);
-          if(y) bands.push([pal.y, y]);
-          if(g) bands.push([pal.g, g]);
+          cnts.forEach(e => { if(e.n && pal[e.l.color]) bands.push([pal[e.l.color], e.n]); });   // R2: registry drives the census
           if(bands.length){
             const totalUnits = bands.reduce((s,b)=> s + b[1], 0);
             const unit = Math.min(0.7, 6 / Math.max(totalUnits, 1));   // 6cqw cap: rings stay in the padding band
@@ -1070,13 +1066,20 @@ function loadCats(){
             bands.forEach(([col, w])=>{ depth += w * unit; shadows.push(`inset 0 0 0 ${depth.toFixed(2)}cqw ${col}`); });
             el.style.setProperty('--ringShadow', shadows.join(', '));
           } else { el.style.removeProperty('--ringShadow'); }
-          // inner wash — dominant level only; any tie = no wash at all
+                  // inner wash — dominant COLOR bucket only; any tie = no wash at all (R2: generalized)
+          const byCol = {};
+          cnts.forEach(e => { byCol[e.l.color] = (byCol[e.l.color] || 0) + e.n; });
           let wash = 'none';
-          if(r>y && r>g)      wash = `radial-gradient(ellipse at center, ${pal.washR}, transparent 70%)`;
-          else if(y>r && y>g) wash = `radial-gradient(ellipse at center, ${pal.washY}, transparent 70%)`;
-          else if(g>r && g>y) wash = `radial-gradient(ellipse at center, ${pal.washG}, transparent 70%)`;
+          {
+            const cols = Object.keys(byCol);
+            const mx = cols.length ? Math.max(...cols.map(k => byCol[k])) : 0;
+            const winners = cols.filter(k => byCol[k] === mx && mx > 0);
+            if(winners.length === 1){
+              const wk = 'wash' + winners[0].toUpperCase();
+              if(pal[wk]) wash = `radial-gradient(ellipse at center, ${pal[wk]}, transparent 70%)`;
+            }
+          }
           el.style.setProperty('--ringWash', wash);
-        }
       }
 
 
