@@ -981,8 +981,8 @@ function loadCats(){
 
     if(!n || !row) return;
     row.className = 'note p-'+n.p;
-    row.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
-  <div class="meta">${PRIOS[n.p].label} · ${relTime(n.ts)}</div></div>
+       row.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
+  <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
   <button class="del" title="Delete">✕</button>`;
       row.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
     row.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
@@ -995,7 +995,34 @@ function loadCats(){
     const d = Math.floor(h/24); if(d < 60) return d+'d ago';
     return Math.floor(d/30)+'mo ago';
   }
-  const PRIOS = { r:{label:'NOW'}, y:{label:'SOON'}, g:{label:'SOMEDAY'} };
+    const PRIOS = { r:{label:'NOW'}, y:{label:'SOON'}, g:{label:'SOMEDAY'} };   // legacy fallback only — registry is truth
+  function prioLabel(catId, p){
+    const c = CATS.find(k=>k.id===catId);
+    const l = c ? levelById(c, p) : null;
+    return l ? l.label : (PRIOS[p] ? PRIOS[p].label : p);
+  }
+  function renderDetailCounts(c){
+    if(!c) return;
+    document.getElementById('detailCounts').innerHTML = levelsOf(c).map(l=>{
+      const n = countFor(c.id, l.id);
+      return n ? `<div class="pill ${l.color}"><span class="dot"></span>${n}</div>` : '';
+    }).join('');
+  }
+  // R3 — priority buttons are built from the category's level registry, not static HTML
+  function buildPrioRow(rowEl, c, cur, onPick){
+    const lvls = levelsOf(c);
+    if(!lvls.some(l=>l.id===cur)) cur = lvls[lvls.length-1].id;   // default = last level
+    rowEl.innerHTML = '';
+    lvls.forEach(l=>{
+      const b = document.createElement('button');
+      b.className = 'prio pr-'+l.color + (l.id===cur ? ' sel' : '');
+      b.dataset.p = l.id;
+      b.textContent = '● ' + l.label;
+      b.onclick = ()=> onPick(l.id);
+      rowEl.appendChild(b);
+    });
+    return cur;
+  }
   let currentCat = null;
 
   // ---------- SPACE ----------
@@ -1174,18 +1201,13 @@ function loadCats(){
 
 
 
-    const r=countFor(c.id,'r'), y=countFor(c.id,'y'), g=countFor(c.id,'g');
-    document.getElementById('detailCounts').innerHTML =
-      `${r?`<div class="pill r"><span class="dot"></span>${r}</div>`:''}
-       ${y?`<div class="pill y"><span class="dot"></span>${y}</div>`:''}
-       ${g?`<div class="pill g"><span class="dot"></span>${g}</div>`:''}`;
+        renderDetailCounts(c);
     const list = document.getElementById('notesList');
      document.getElementById('addNoteBar').onclick = openCap; // capture opens with this category preselected
      
-    list.innerHTML='';
-    const order={r:0,y:1,g:2};
-    const mine = notes.filter(n=>n.cat===c.id).sort((a,b)=> (order[a.zone]-order[b.zone]) || (a.idx-b.idx))
-
+        list.innerHTML='';
+    const order={}; levelsOf(c).forEach((l,i)=> order[l.id]=i);
+    const mine = notes.filter(n=>n.cat===c.id).sort((a,b)=> ((order[a.zone]??99)-(order[b.zone]??99)) || (a.idx-b.idx))
 
 
 
@@ -1194,15 +1216,15 @@ function loadCats(){
 
 
 
-      let seq = 0;
-    ['r','y','g'].forEach(z=>{
+            let seq = 0;
+    levelsOf(c).forEach(lv=>{
+      const z = lv.id;
             const zn = mine.filter(n=>n.zone===z);
       const col = document.createElement('div');
       col.className = 'zoneCol z-'+z;
       const zh = document.createElement('div');
       zh.className = 'zoneHead z-'+z;
-      zh.innerHTML = `<span class="zdot"></span>${PRIOS[z].label}<span class="zline"></span><span class="zcount">${zn.length} note${zn.length!==1?'s':''}</span>`;
-
+      zh.innerHTML = `<span class="zdot"></span>${lv.label}<span class="zline"></span><span class="zcount">${zn.length} note${zn.length!==1?'s':''}</span>`;
 
       col.appendChild(zh);
       if(!zn.length){ col.classList.add('emptyZone'); col.style.minHeight = '140px'; }
@@ -1211,8 +1233,8 @@ function loadCats(){
         const el = document.createElement('div');
         el.className = 'note p-'+n.p;
         el.style.animationDelay = (seq++ * 0.05)+'s';
-        el.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
-  <div class="meta">${PRIOS[n.p].label} · ${relTime(n.ts)}</div></div>
+                el.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
+  <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
   <button class="del" title="Delete">✕</button>`;
               el.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
         el.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
@@ -1378,10 +1400,8 @@ notesList.addEventListener('dragover', e=>{
       const colEl = overCol;
       // Build A: only one lane wears the dashed highlight at a time
       notesList.querySelectorAll('.dropTarget').forEach(el=>{ if(el!==colEl) el.classList.remove('dropTarget'); });
-      let z = null;
-      if(colEl.classList.contains('z-r')) z = 'r';
-      if(colEl.classList.contains('z-y')) z = 'y';
-      if(colEl.classList.contains('z-g')) z = 'g';
+           let z = null;
+      for(const cl of colEl.classList) if(cl.startsWith('z-')){ z = cl.slice(2); break; }
       if(z && z !== dragNote.zone){
         colEl.classList.add('dropTarget');
         dragging.dataset.pendingZone = z; // remembered for drop, applied on dragend
@@ -1436,8 +1456,9 @@ notesList.addEventListener('dragend', ()=>{
     notesList.querySelectorAll('.note').forEach(row=>{
      const n = findByNid(row.dataset.nid);
       if(!n) return;
-      const domZone = row.closest('.zoneCol');
-      const z = domZone ? (domZone.classList.contains('z-r')?'r':domZone.classList.contains('z-y')?'y':'g') : n.zone;
+         const domZone = row.closest('.zoneCol');
+      let z = n.zone;
+      if(domZone){ for(const cl of domZone.classList) if(cl.startsWith('z-')){ z = cl.slice(2); break; } }
       if(z !== n.zone){ n.zone = z; n.p = z; } // DOM position wins — the lane you sit in is your truth
       const k = n.cat + '/' + n.zone;
 
@@ -1472,14 +1493,7 @@ notesList.addEventListener('dragend', ()=>{
       setTimeout(()=>{
                 repaintNote(movedNid);
         // refresh the detail-view pill counts too (strip + pills tell the same story)
-        const c = currentCat;
-        if(c){
-          const r=countFor(c.id,'r'), y=countFor(c.id,'y'), g=countFor(c.id,'g');
-          document.getElementById('detailCounts').innerHTML =
-            `${r?`<div class="pill r"><span class="dot"></span>${r}</div>`:''}
-             ${y?`<div class="pill y"><span class="dot"></span>${y}</div>`:''}
-             ${g?`<div class="pill g"><span class="dot"></span>${g}</div>`:''}`;
-        }
+          if(currentCat) renderDetailCounts(currentCat);
       }, 320); // settle-then-recolor, one row + pill bar only
     }
   });
@@ -1747,8 +1761,9 @@ if(settings.cols !== 'auto' && (typeof settings.cols !== 'number' || settings.co
     car.querySelectorAll('.catOpt').forEach(o=>o.classList.toggle('sel', o.dataset.cat===id));
     const s=car.querySelector(`[data-cat="${id}"]`);
     s && s.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+    const c = CATS.find(k=>k.id===id);
+    if(c) selPrio = buildPrioRow(document.getElementById('prioRow'), c, selPrio, p=>{ selPrio = p; });
   }
-
   function openCap(){
     buildCarousel();
          input.value=''; input.style.height=''; selEst='unset'; cap.classList.add('show');   // ITEM 8/10: reset height too
@@ -1781,12 +1796,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
       document.querySelectorAll('#estRow .estBtn').forEach(x=>x.classList.toggle('sel', x===b));
     };
   });
-  document.querySelectorAll('#prioRow .prio').forEach(b=>{
-    b.onclick = ()=>{
-      document.querySelectorAll('#prioRow .prio').forEach(x=>x.classList.remove('sel'));
-      b.classList.add('sel'); selPrio=b.dataset.p;
-    };
-  });
+   // R3: capture priority buttons are rebuilt per selected category — see buildPrioRow/selectCat
 
   function toast(msg){
     const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
@@ -1921,11 +1931,12 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
 
 
 
-      b.onclick = ()=>{
+          b.onclick = ()=>{
         editCatSel = c.id;
         editCar.querySelectorAll('.catOpt').forEach(o=>o.classList.toggle('sel', o.dataset.cat===c.id));
         const s = editCar.querySelector(`[data-cat="${c.id}"]`);
         s && s.scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+        editPrio = buildPrioRow(document.getElementById('editPrioRow'), c, editPrio, p=>{ editPrio = p; });
       };
       editCar.appendChild(b);
     });
@@ -1940,7 +1951,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
     buildEditCarousel();
     const btn = editCar.querySelector(`[data-cat="${n.cat}"]`);
     if(btn) btn.click();
-    setEditPrio(n.p);
+        { const ec = CATS.find(k=>k.id===n.cat); if(ec) editPrio = buildPrioRow(document.getElementById('editPrioRow'), ec, n.p, p=>{ editPrio = p; }); }
     setEditEst(n.est || 'unset');
     editEl.classList.add('show');
       setTimeout(()=>{ autoGrow(editInput); editInput.focus(); }, 50);   // size AFTER the box is visible — hidden elements report scrollHeight 0
@@ -1974,10 +1985,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
   document.querySelectorAll('#editEstRow .estBtn').forEach(b=>{
     b.onclick = ()=> setEditEst(b.dataset.est);
   });
-  document.querySelectorAll('#editPrioRow .prio').forEach(b=>{
-    b.onclick = ()=> setEditPrio(b.dataset.p);
-  });
-
+   // R3: edit priority buttons are rebuilt per selected category — see buildPrioRow/buildEditCarousel
 
 
 
