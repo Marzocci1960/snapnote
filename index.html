@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0e0d16">
 <title>SnapNote — Idea Capture Space</title>
@@ -51,8 +51,9 @@
     display: none; align-items: center; justify-content: center;
   }
   #globalSettings.show { display: flex; }
-  #globalSettingsBox {
+    #globalSettingsBox {
     width: min(420px, 92vw);
+    max-height: calc(100dvh - 48px); overflow-y: auto;   /* FP-4: never taller than the screen; scroll to reach Close */
     background: linear-gradient(165deg, #211f38, var(--panel));
     border: 1px solid rgba(109,74,255,.35);
     border-radius: 20px; padding: 22px;
@@ -319,8 +320,9 @@
     display: none; align-items: center; justify-content: center;
   }
   #catSettings.show { display: flex; }
-  #catSettingsBox {
+    #catSettingsBox {
     width: min(420px, 92vw);
+    max-height: calc(100dvh - 48px); overflow-y: auto;   /* FP-4: shared-chassis twin of the global box fix */
     background: linear-gradient(165deg, #211f38, var(--panel));
     border: 1px solid rgba(109,74,255,.35);
     border-radius: 20px; padding: 22px;
@@ -398,8 +400,9 @@
     display: none; align-items: center; justify-content: center;
   }
   #capture.show { display: flex; }
-  #capBox {
+    #capBox {
     width: min(480px, 92vw);
+    max-height: calc(100dvh - 90px); overflow-y: auto;   /* FP-3: fit above the keyboard, scroll if squashed */
     background: linear-gradient(165deg, #211f38, var(--panel));
     border: 1px solid rgba(109,74,255,.35);
     border-radius: 20px; padding: 22px;
@@ -466,7 +469,8 @@
   /* ---------- EDIT NOTE OVERLAY ---------- */
   #editNote { position:fixed; inset:0; z-index:57; background:rgba(8,7,14,.72); backdrop-filter:blur(10px); display:none; align-items:center; justify-content:center; }
   #editNote.show { display:flex; }
-  #editNoteBox { width:min(480px,92vw); background:linear-gradient(165deg,#211f38,var(--panel)); border:1px solid rgba(109,74,255,.35); border-radius:20px; padding:22px; box-shadow:0 30px 80px rgba(0,0,0,.6); }
+    #editNoteBox { width:min(480px,92vw); max-height:calc(100dvh - 90px); overflow-y:auto;   /* FP-3: same keyboard lift as #capBox */
+                 background:linear-gradient(165deg,#211f38,var(--panel));border:1px solid rgba(109,74,255,.35); border-radius:20px; padding:22px; box-shadow:0 30px 80px rgba(0,0,0,.6); }
   #editNoteBox h2 { font-size:14px; font-weight:600; color:var(--muted); margin-bottom:10px; }
   #editInput { width:100%; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); color:var(--text); font-size:18px; padding:13px 14px; border-radius:12px; outline:none; }
   #editInput:focus { border-color:var(--accent); }
@@ -1503,7 +1507,17 @@ notesList.addEventListener('dragend', ()=>{
 
 
 
-
+  // ---------- FP-1 — ZONE-TAP PRIMED CAPTURE ----------
+  // Tap a zone header (or empty lane space) → capture opens pre-selected for that level.
+  notesList.addEventListener('click', e=>{
+    if(e.target.closest('.note')) return;              // note taps keep their own meaning (edit/delete)
+    if(!currentCat) return;                            // only meaningful inside a category
+    const zoneEl = e.target.closest('.zoneHead, .zoneCol');
+    if(!zoneEl) return;
+    let z = null;
+    for(const cl of zoneEl.classList) if(cl.startsWith('z-')){ z = cl.slice(2); break; }  // R3-style sniff, no r/y/g literals
+    if(z && levelById(currentCat, z)) openCap(z);      // registry-valid ids only
+  });
 
   document.getElementById('backBtn').onclick = ()=>{
     document.getElementById('fab').style.display = '';
@@ -1767,7 +1781,8 @@ if(settings.cols !== 'auto' && (typeof settings.cols !== 'number' || settings.co
     const c = CATS.find(k=>k.id===id);
     if(c) selPrio = buildPrioRow(document.getElementById('prioRow'), c, selPrio, p=>{ selPrio = p; });
   }
-  function openCap(){
+    function openCap(prime){
+    if(prime) selPrio = prime;   // FP-1: zone-tap primes the pick BEFORE buildCarousel paints the row
     buildCarousel();
          input.value=''; input.style.height=''; selEst='unset'; cap.classList.add('show');   // ITEM 8/10: reset height too
     document.querySelectorAll('#estRow .estBtn').forEach(x=>x.classList.toggle('sel', x.dataset.est==='unset'));
