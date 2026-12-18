@@ -1018,7 +1018,10 @@ function loadCats(){
       b.className = 'prio pr-'+l.color + (l.id===cur ? ' sel' : '');
       b.dataset.p = l.id;
       b.textContent = '● ' + l.label;
-      b.onclick = ()=> onPick(l.id);
+           b.onclick = ()=>{
+        rowEl.querySelectorAll('.prio').forEach(x=>x.classList.toggle('sel', x.dataset.p===l.id));
+        onPick(l.id);
+      };
       rowEl.appendChild(b);
     });
     return cur;
