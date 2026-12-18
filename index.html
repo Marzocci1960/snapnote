@@ -173,13 +173,10 @@
        padding: clamp(2px, 1.4cqw, 4px) clamp(5px, 3.4cqw, 10px); border-radius: 999px;
     font-size: clamp(9px, 4.1cqw, 12px); font-weight: 700;
   }
-  .pill.r { background: rgba(255,77,94,.16); color: var(--red); box-shadow: 0 0 14px rgba(255,77,94,.25) inset; }
-  .pill.y { background: rgba(255,201,60,.13); color: var(--yellow); }
-  .pill.g { background: rgba(61,220,132,.12); color: var(--green); }
-    .pill .dot { width: clamp(5px, 2.7cqw, 8px); height: clamp(5px, 2.7cqw, 8px); border-radius: 50%; }
-  .pill.r .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
-  .pill.y .dot { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
-  .pill.g .dot { background: var(--green); }
+  .pill { --lvl-color: var(--muted); background: color-mix(in srgb, var(--lvl-color) 15%, transparent); color: var(--lvl-color);
+          box-shadow: 0 0 14px color-mix(in srgb, var(--lvl-color) 25%, transparent) inset; }
+  .pill .dot { width: clamp(5px, 2.7cqw, 8px); height: clamp(5px, 2.7cqw, 8px); border-radius: 50%;
+               background: var(--lvl-color); box-shadow: 0 0 8px var(--lvl-color); }
    /* ITEM 5 — CENSUS RINGS: .heat repaints from glow-painter to ring-painter.
      JS draws per-card concentric bands via stacked inset shadows (--ringShadow)
      plus a dominant-level interior wash (--ringWash). */
@@ -257,9 +254,8 @@
   }
   @keyframes noteIn { from { opacity: 0; transform: translateY(12px);} }
   .note .strip { width: 6px; height: 34px; border-radius: 4px; }
-  .note.p-r .strip { background: var(--red); box-shadow: 0 0 10px rgba(255,77,94,.6); }
-  .note.p-y .strip { background: var(--yellow); box-shadow: 0 0 10px rgba(255,201,60,.5); }
-  .note.p-g .strip { background: var(--green); box-shadow: 0 0 10px rgba(61,220,132,.5); }
+    .note { --lvl-color: var(--muted); }
+  .note .strip { background: var(--lvl-color); box-shadow: 0 0 10px color-mix(in srgb, var(--lvl-color) 55%, transparent); }
     .note .txtWrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
     .note .txt { font-size: 15px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }   /* ITEM 8/10: render saved newlines */
   .note .meta { font-size: 11px; color: var(--muted); }
@@ -276,14 +272,9 @@
     cursor: default;
   }
   .zoneHead:first-child { margin-top: 0; }
-  .zoneHead .zdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-  .zoneHead.z-r .zdot { background: var(--red); box-shadow: 0 0 8px var(--red); }
-  .zoneHead.z-y .zdot { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
-  .zoneHead.z-g .zdot { background: var(--green); box-shadow: 0 0 8px var(--green); }
-  .zoneHead .zline { flex: 1; height: 1px; opacity: .3; }
-  .zoneHead.z-r .zline { background: var(--red); }
-  .zoneHead.z-y .zline { background: var(--yellow); }
-  .zoneHead.z-g .zline { background: var(--green); }
+    .zoneHead { --lvl-color: var(--muted); }
+  .zoneHead .zdot { background: var(--lvl-color); box-shadow: 0 0 8px var(--lvl-color); }
+  .zoneHead .zline { flex: 1; height: 1px; opacity: .3; background: var(--lvl-color); }
 
 
 
@@ -443,9 +434,8 @@
     background: rgba(255,255,255,.04); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
     transition: all .15s;
   }
-  .prio.sel.pr-r { background: rgba(255,77,94,.2); border-color: var(--red); color: var(--red); }
-  .prio.sel.pr-y { background: rgba(255,201,60,.16); border-color: var(--yellow); color: var(--yellow); }
-  .prio.sel.pr-g { background: rgba(61,220,132,.14); border-color: var(--green); color: var(--green); }
+    .prio { --lvl-color: var(--muted); }
+  .prio.sel { background: color-mix(in srgb, var(--lvl-color) 18%, transparent); border-color: var(--lvl-color); color: var(--lvl-color); }
    #estRow, #editEstRow { display: flex; gap: 8px; margin-top: 8px; }
 .estBtn {
     flex: 1 1 0; min-width: 0; padding: 14px 0; border-radius: 12px; border: 1.5px solid transparent;
@@ -801,12 +791,7 @@
     let settings = { cols: 3, shortcuts: false, layout: 'auto', ringStyle: 'vivid' };
       // ITEM 5 — ring palettes per style. Vivid = loud heir-of-glow; Muted = professional
   // rim-lighting; Bar skips rings entirely and revives the health bar at the card's foot.
-  const RING_PALETTES = {
-    vivid: { r:'#ff4d5e', y:'#ffc93c', g:'#3ddc84',
-             washR:'rgba(255,77,94,.14)', washY:'rgba(255,201,60,.13)', washG:'rgba(61,220,132,.12)' },
-    muted: { r:'#9c3540', y:'#b5892f', g:'#3f7a55',
-             washR:'rgba(156,53,64,.16)', washY:'rgba(181,137,47,.15)', washG:'rgba(63,122,85,.14)' }
-  };
+    // E1 (v6) — RING_PALETTES retired: paint derives from each level's own hex color now.
 
     function applyColsVar(){
     // Stage A: 'auto' clears the override → grid falls back to fluid auto-fill;
@@ -839,11 +824,25 @@
   // Every category owns an ordered levels[] registry. A level = { id, label, color, terminal }.
   // The default registry IS the legacy r/y/g trio — same ids, labels, colors — so every
   // existing note keeps its zone/p value as a valid level id (zero remap).
+    // v6 — level colors are HEX strings now. Legacy r/y/g keys upgrade in hexNorm().
+  const LEGACY_COLORS = { r:'#ff4d5e', y:'#ffc93c', g:'#3ddc84' };
   const DEFAULT_LEVELS = [
-    { id:'r', label:'NOW',     color:'r', terminal:false },
-    { id:'y', label:'SOON',    color:'y', terminal:false },
-    { id:'g', label:'SOMEDAY', color:'g', terminal:false }
+    { id:'r', label:'NOW',     color:'#ff4d5e', terminal:false },
+    { id:'y', label:'SOON',    color:'#ffc93c', terminal:false },
+    { id:'g', label:'SOMEDAY', color:'#3ddc84', terminal:false }
   ];
+  function hexNorm(v){
+    if(typeof v !== 'string') return null;
+    let s = v.trim().toLowerCase();
+    if(LEGACY_COLORS[s]) return LEGACY_COLORS[s];
+    if(/^#[0-9a-f]{6}$/.test(s)) return s;
+    if(/^#[0-9a-f]{3}$/.test(s)) return '#' + s[1]+s[1]+s[2]+s[2]+s[3]+s[3];
+    return null;
+  }
+  function hexRgb(hex){ return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)]; }
+  function rgbaHex(hex, a){ const c = hexRgb(hex); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  function dimHex(hex, f){ f = (f === undefined) ? 0.62 : f;
+    return '#' + hexRgb(hex).map(v => Math.round(v * f).toString(16).padStart(2,'0')).join(''); }
   function defaultLevels(){ return DEFAULT_LEVELS.map(l => Object.assign({}, l)); }
   function normalizeLevels(arr){
     if(!Array.isArray(arr)) return null;
@@ -853,7 +852,7 @@
       const label = (typeof l.label === 'string') ? l.label.slice(0,30) : '';
       if(!id || !label) return null;
       return { id, label,
-               color: (typeof l.color === 'string' && l.color) ? l.color.slice(0,24) : 'g',
+                              color: hexNorm(l.color) || '#3ddc84',
                terminal: l.terminal === true };
     }).filter(Boolean);
     return out.length ? out : null;
@@ -984,7 +983,8 @@ function loadCats(){
     const row = notesList.querySelector(`.note[data-nid="${nid}"]`);
 
     if(!n || !row) return;
-    row.className = 'note p-'+n.p;
+        row.className = 'note';
+    row.style.setProperty('--lvl-color', levelColor(n.cat, n.p));
        row.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
   <button class="del" title="Delete">✕</button>`;
@@ -1005,11 +1005,23 @@ function loadCats(){
     const l = c ? levelById(c, p) : null;
     return l ? l.label : (PRIOS[p] ? PRIOS[p].label : p);
   }
+
+
+
+
+    function levelColor(catId, p){
+    const c = CATS.find(k=>k.id===catId);
+    const l = c ? levelById(c, p) : null;
+    return (l && l.color) ? l.color : (LEGACY_COLORS[p] || '#8b8aa3');
+  }
+
+
+
   function renderDetailCounts(c){
     if(!c) return;
     document.getElementById('detailCounts').innerHTML = levelsOf(c).map(l=>{
       const n = countFor(c.id, l.id);
-      return n ? `<div class="pill ${l.color}"><span class="dot"></span>${n}</div>` : '';
+          return n ? `<div class="pill" style="--lvl-color:${l.color}"><span class="dot"></span>${n}</div>` : '';
     }).join('');
   }
   // R3 — priority buttons are built from the category's level registry, not static HTML
@@ -1019,7 +1031,8 @@ function loadCats(){
     rowEl.innerHTML = '';
     lvls.forEach(l=>{
       const b = document.createElement('button');
-      b.className = 'prio pr-'+l.color + (l.id===cur ? ' sel' : '');
+           b.className = 'prio' + (l.id===cur ? ' sel' : '');
+      b.style.setProperty('--lvl-color', l.color || 'var(--muted)');
       b.dataset.p = l.id;
       b.textContent = '● ' + l.label;
            b.onclick = ()=>{
@@ -1063,7 +1076,7 @@ function loadCats(){
 
                <div class="sub">${total} note${total!==1?'s':''} captured</div>
         <div class="counts">
-          ${cnts.map(e => e.n ? `<div class="pill ${e.l.color}"><span class="dot"></span>${e.n}</div>` : '').join('')}
+                   ${cnts.map(e => e.n ? `<div class="pill" style="--lvl-color:${e.l.color}"><span class="dot"></span>${e.n}</div>` : '').join('')}
           ${!total? '<div class="sub" style="margin:0">empty</div>':''}
         </div>
         <div class="openCue">view notes →</div>
@@ -1076,15 +1089,15 @@ function loadCats(){
 
            // ITEM 5 — census rings, style-aware. Bands live in the padding band:
       // 0.7cqw per note full-fat, capped at 6cqw total — rings NEVER touch content.
-      {
-        const pal = RING_PALETTES[settings.ringStyle] || RING_PALETTES.vivid;
+            {
+        const paint = h => (settings.ringStyle === 'muted') ? dimHex(h) : h;
         if(settings.ringStyle === 'bar'){
                    // classic health bar revives at the card's foot; proportions carry the story
           if(total){
             const hb = document.createElement('div');
             hb.className = 'heatbar';
             hb.innerHTML = cnts.filter(e => e.n > 0).map(e =>
-              `<div class="seg" style="flex-grow:${e.n};background:${pal[e.l.color]}"></div>`).join('');
+                            `<div class="seg" style="flex-grow:${e.n};background:${paint(e.l.color)}"></div>`).join('');
             el.appendChild(hb);            // empty category = naked card in every style
           }
           el.style.removeProperty('--ringShadow');
@@ -1092,7 +1105,7 @@ function loadCats(){
         } else {
                   const bands = [];
           if(c.outline) bands.push(['#f0f0fa', 1.3]);   // white beacon, outermost, watch-me marker
-          cnts.forEach(e => { if(e.n && pal[e.l.color]) bands.push([pal[e.l.color], e.n]); });   // R2: registry drives the census
+                   cnts.forEach(e => { if(e.n && e.l.color) bands.push([paint(e.l.color), e.n]); });   // E1: registry color drives the census
           if(bands.length){
             const totalUnits = bands.reduce((s,b)=> s + b[1], 0);
             const unit = Math.min(0.7, 6 / Math.max(totalUnits, 1));   // 6cqw cap: rings stay in the padding band
@@ -1108,9 +1121,8 @@ function loadCats(){
             const cols = Object.keys(byCol);
             const mx = cols.length ? Math.max(...cols.map(k => byCol[k])) : 0;
             const winners = cols.filter(k => byCol[k] === mx && mx > 0);
-            if(winners.length === 1){
-              const wk = 'wash' + winners[0].toUpperCase();
-              if(pal[wk]) wash = `radial-gradient(ellipse at center, ${pal[wk]}, transparent 70%)`;
+                        if(winners.length === 1){
+              wash = `radial-gradient(ellipse at center, ${rgbaHex(paint(winners[0]), settings.ringStyle === 'muted' ? .15 : .13)}, transparent 70%)`;
             }
           }
           el.style.setProperty('--ringWash', wash);
@@ -1229,16 +1241,18 @@ function loadCats(){
             const zn = mine.filter(n=>n.zone===z);
       const col = document.createElement('div');
       col.className = 'zoneCol z-'+z;
-      const zh = document.createElement('div');
+           const zh = document.createElement('div');
       zh.className = 'zoneHead z-'+z;
+      zh.style.setProperty('--lvl-color', lv.color || 'var(--muted)');
       zh.innerHTML = `<span class="zdot"></span>${lv.label}<span class="zline"></span><span class="zcount">${zn.length} note${zn.length!==1?'s':''}</span>`;
 
       col.appendChild(zh);
       if(!zn.length){ col.classList.add('emptyZone'); col.style.minHeight = '140px'; }
       zn.forEach(n=>{
 
-        const el = document.createElement('div');
-        el.className = 'note p-'+n.p;
+               const el = document.createElement('div');
+        el.className = 'note';
+        el.style.setProperty('--lvl-color', levelColor(n.cat, n.p));
         el.style.animationDelay = (seq++ * 0.05)+'s';
                 el.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
@@ -2018,7 +2032,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
 
   // ---------- SYNC PHASE 1: EXPORT / IMPORT ----------
   function exportBackup(){
-   const payload = { schema: 5, exportedAt: new Date().toISOString(),
+      const payload = { schema: 6, exportedAt: new Date().toISOString(),
                       cats: CATS, notes: notes, settings: settings };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -2034,7 +2048,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
   function sanitizeStr(v, maxLen){ return (typeof v === 'string') ? v.slice(0, maxLen) : ''; }
 
   function importBackup(raw, mode){
-        if(!raw || ![3,5].includes(raw.schema) || !Array.isArray(raw.cats) || !Array.isArray(raw.notes)){
+            if(!raw || ![3,5,6].includes(raw.schema) || !Array.isArray(raw.cats) || !Array.isArray(raw.notes)){
       toast('Import failed — not a valid SnapNote backup'); return false;
     }
 
@@ -2189,7 +2203,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
       exportBackup();
       return;
     }
-    const payload = { schema: 5, exportedAt: new Date().toISOString(),
+       const payload = { schema: 6, exportedAt: new Date().toISOString(),
                       cats: CATS, notes: notes, settings: settings };
     const fname = 'snapnote-backup-' + new Date().toISOString().slice(0,10) + '.json';
     const file = new File([JSON.stringify(payload, null, 2)], fname.replace('.json', '.txt'), { type: 'text/plain' });
