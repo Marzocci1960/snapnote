@@ -347,7 +347,32 @@
     padding: 11px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer;
   }
   #closeSettings:hover { background: rgba(109,74,255,.3); }
-  
+    /* ---------- E2 — LEVEL EDITOR ---------- */
+  #lvlEditor { position: fixed; inset: 0; z-index: 59; background: rgba(8,7,14,.72); backdrop-filter: blur(8px);
+               display: none; align-items: center; justify-content: center; }
+  #lvlEditor.show { display: flex; }
+  #lvlEditorBox { width: min(460px, 92vw); max-height: calc(100dvh - 48px); overflow-y: auto;
+                  background: linear-gradient(165deg, #211f38, var(--panel));
+                  border: 1px solid rgba(109,74,255,.35); border-radius: 20px; padding: 22px;
+                  box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: capIn .3s cubic-bezier(.2,.8,.2,1); }
+  #lvlEditorBox h2 { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+  #lvlEditorBox .subhead { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  #lvlRows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .lvlRow { display: flex; align-items: center; gap: 6px; }
+  .lvlSwatch { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.25); cursor: pointer; flex-shrink: 0; }
+  .lvlLabel { flex: 1; min-width: 0; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+              color: var(--text); font-size: 13px; padding: 7px 9px; border-radius: 8px; outline: none; }
+  .lvlLabel:focus { border-color: var(--accent); }
+  .lvlTerm, .lvlMove, .lvlDel { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+              color: var(--muted); border-radius: 8px; width: 28px; height: 28px; cursor: pointer;
+              font-size: 12px; flex-shrink: 0; }
+  .lvlTerm.on { color: var(--yellow); border-color: var(--yellow); }
+  .lvlMove:disabled { opacity: .3; cursor: default; }
+  .lvlDel:hover { color: var(--red); border-color: var(--red); }
+  .lvlPaint { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 10px; }
+  .lvlPreset { width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid rgba(255,255,255,.2); cursor: pointer; }
+  .lvlHex { flex: 1; min-width: 90px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+            color: var(--text); font-size: 12px; padding: 5px 8px; border-radius: 8px; outline: none; }
   /* ---------- CATEGORY DELETE CONFIRM (Item 1 — shared popup chassis) ---------- */
   #delCat { position: fixed; inset: 0; z-index: 58; background: rgba(8,7,14,.72); backdrop-filter: blur(6px);
             display: none; align-items: center; justify-content: center; }
@@ -519,7 +544,8 @@
     <div id="detailTitleRow"><div id="detailTitle"></div></div>
     <div id="detailCtrlRow">
       <button id="backBtn">← Back</button>
-      <button id="settingsBtn" title="Category settings">⚙</button>
+          <button id="settingsBtn" title="Category settings">⚙</button>
+      <button id="levelsBtn" title="Priority levels">▤</button>
       <div id="detailCounts"></div>
     </div>
   </div>
@@ -696,6 +722,16 @@
 
 
 
+<!-- E2 — LEVEL EDITOR -->
+<div id="lvlEditor">
+  <div id="lvlEditorBox">
+    <h2 id="lvlEditorTitle">Priority levels</h2>
+    <div class="subhead">Top to bottom = zone order. ★ marks the finish line (Trophy Wall Era visuals later).</div>
+    <div id="lvlRows"></div>
+    <button id="lvlAdd" class="fatBtn">＋ Add level</button>
+    <button id="lvlClose" class="fatBtn ghost">Close</button>
+  </div>
+</div>
 
 
 
@@ -1582,17 +1618,140 @@ notesList.addEventListener('dragend', ()=>{
     if(card) card.classList.toggle('outlined', currentCat.outline);
     document.getElementById('outlineStatus').textContent = currentCat.outline ? 'ON' : 'OFF';
     document.getElementById('rowOutline').classList.toggle('on', !!currentCat.outline);
-
-
-
-
-
     toast(currentCat.outline ? 'Bold outline on ✓' : 'Bold outline off');
-
-
-
-
   };
+
+
+
+
+  // ---------- E2 — LEVEL EDITOR ----------
+  const lvlEditorEl = document.getElementById('lvlEditor');
+  const lvlRowsEl = document.getElementById('lvlRows');
+  const LVL_PRESETS = ['#ff4d5e','#ffc93c','#3ddc84','#4da3ff','#a855f7','#ff6bb5','#2dd4bf','#ff8a3d','#8b8aa3'];
+
+  function openLvlEditor(){
+    if(!currentCat) return;
+    renderLvlRows();
+    lvlEditorEl.classList.add('show');
+  }
+  function closeLvlEditor(){
+    lvlEditorEl.classList.remove('show');
+    renderSpace();                                    // grid pills/washes repaint from the registry
+    if(currentCat) openCat(currentCat);               // detail columns + counts rebuild
+  }
+  function lvlCommit(){                               // every edit funnels here: save + mts stamp (last edit wins)
+    if(!currentCat) return;
+    currentCat.levels = normalizeLevels(currentCat.levels) || defaultLevels();
+    currentCat.mts = Date.now();
+    saveCats();
+  }
+  function renderLvlRows(){
+    if(!currentCat) return;
+    lvlRowsEl.innerHTML = '';
+    const lvls = levelsOf(currentCat);
+    document.getElementById('lvlEditorTitle').innerHTML = `Priority levels — ${emojiTxt(currentCat)}${currentCat.name}`;
+    lvls.forEach((l, i)=>{
+      const row = document.createElement('div');
+      row.className = 'lvlRow';
+      const sw = document.createElement('button');
+      sw.className = 'lvlSwatch'; sw.style.background = l.color; sw.title = 'Change color';
+      sw.onclick = ()=> toggleLvlPaint(row, l);
+      row.appendChild(sw);
+      const inp = document.createElement('input');
+      inp.className = 'lvlLabel'; inp.value = l.label; inp.maxLength = 30; inp.autocomplete = 'off';
+      inp.onchange = ()=>{ const v = inp.value.trim(); if(v) l.label = v; else inp.value = l.label; lvlCommit(); };
+      row.appendChild(inp);
+      const term = document.createElement('button');
+      term.className = 'lvlTerm' + (l.terminal ? ' on' : '');
+      term.textContent = l.terminal ? '★' : '☆';
+      term.title = 'Terminal level — COMPLETED visuals arrive in Trophy Wall Era';
+      term.onclick = ()=>{
+        l.terminal = !l.terminal;
+        term.classList.toggle('on', l.terminal);
+        term.textContent = l.terminal ? '★' : '☆';
+        lvlCommit();
+      };
+      row.appendChild(term);
+      const up = document.createElement('button');
+      up.className = 'lvlMove'; up.textContent = '▲'; up.title = 'Move up'; up.disabled = (i === 0);
+      up.onclick = ()=> moveLvl(i, -1);
+      const dn = document.createElement('button');
+      dn.className = 'lvlMove'; dn.textContent = '▼'; dn.title = 'Move down'; dn.disabled = (i === lvls.length - 1);
+      dn.onclick = ()=> moveLvl(i, +1);
+      row.appendChild(up); row.appendChild(dn);
+      const del = document.createElement('button');
+      del.className = 'lvlDel'; del.textContent = '✕'; del.title = 'Delete level';
+      del.onclick = ()=> deleteLvl(l);
+      row.appendChild(del);
+      lvlRowsEl.appendChild(row);
+    });
+  }
+  function toggleLvlPaint(row, l){
+    const open = row.nextElementSibling && row.nextElementSibling.classList.contains('lvlPaint');
+    lvlRowsEl.querySelectorAll('.lvlPaint').forEach(p=>p.remove());
+    if(open) return;
+    const panel = document.createElement('div');
+    panel.className = 'lvlPaint';
+    LVL_PRESETS.forEach(hex=>{
+      const b = document.createElement('button');
+      b.className = 'lvlPreset'; b.style.background = hex; b.title = hex;
+      b.onclick = ()=>{ l.color = hex; lvlCommit(); renderLvlRows(); };
+      panel.appendChild(b);
+    });
+    const hexIn = document.createElement('input');
+    hexIn.className = 'lvlHex'; hexIn.placeholder = '#rrggbb'; hexIn.maxLength = 7; hexIn.value = l.color;
+    hexIn.onchange = ()=>{
+      const h = hexNorm(hexIn.value);
+      if(h){ l.color = h; lvlCommit(); renderLvlRows(); }
+      else { toast('Not a hex color — try #ff4d5e'); hexIn.value = l.color; }
+    };
+    panel.appendChild(hexIn);
+    row.insertAdjacentElement('afterend', panel);
+  }
+  function moveLvl(i, dir){
+    if(!currentCat) return;
+    const lvls = levelsOf(currentCat).map(l=>Object.assign({}, l));
+    const j = i + dir;
+    if(j < 0 || j >= lvls.length) return;
+    [lvls[i], lvls[j]] = [lvls[j], lvls[i]];
+    currentCat.levels = lvls;
+    lvlCommit(); renderLvlRows();
+  }
+  function addLvl(){
+    if(!currentCat) return;
+    const lvls = levelsOf(currentCat).map(l=>Object.assign({}, l));
+    const used = lvls.map(l=>l.color);
+    const pick = LVL_PRESETS.find(h=>!used.includes(h)) || LVL_PRESETS[lvls.length % LVL_PRESETS.length];
+    lvls.push({ id: 'lv' + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36),
+                label: 'NEW', color: pick, terminal: false });
+    currentCat.levels = lvls;
+    lvlCommit(); renderLvlRows();
+  }
+  function deleteLvl(l){
+    if(!currentCat) return;
+    const lvls = levelsOf(currentCat);
+    if(lvls.length <= 1){ toast('Keep at least one level'); return; }
+    const remaining = lvls.filter(x=>x.id !== l.id).map(x=>Object.assign({}, x));
+    const fallback = remaining[remaining.length - 1];
+    let moved = 0;
+    notes.forEach(n=>{
+      if(n.cat === currentCat.id && (n.p === l.id || n.zone === l.id)){
+        n.p = fallback.id; n.zone = fallback.id; n.ts = Date.now(); moved++;
+      }
+    });
+    if(moved) saveNotes();
+    currentCat.levels = remaining;
+    lvlCommit(); renderLvlRows();
+    toast(moved ? `Level deleted — ${moved} note${moved!==1?'s':''} moved to ${fallback.label}` : 'Level deleted');
+  }
+  document.getElementById('levelsBtn').onclick = openLvlEditor;
+  document.getElementById('lvlAdd').onclick = addLvl;
+  document.getElementById('lvlClose').onclick = closeLvlEditor;
+  lvlEditorEl.onclick = e=>{ if(e.target === lvlEditorEl) closeLvlEditor(); };
+
+
+
+
 // RENAME CATEGORY — reuses the new-category popup in "rename" mode
   function openRename(){
     if(!currentCat) return;
@@ -1859,7 +2018,8 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
       else if(cap.classList.contains('show')) capBackdropClose(); // Item 9: Escape in capture = same mercy as backdrop tap (fixes latent exit-the-category Escape bug)
       else if(editEl && editEl.classList.contains('show')) closeEdit();
       else if(newCatEl.classList.contains('show')) closeNewCat();
-            else if(delCatEl.classList.contains('show')) closeDelCat();
+                 else if(delCatEl.classList.contains('show')) closeDelCat();
+      else if(lvlEditorEl.classList.contains('show')) closeLvlEditor();
       else if(catSettings.classList.contains('show')) closeSettings();
       else if(currentCat) document.getElementById('backBtn').click();
     }
