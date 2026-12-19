@@ -207,10 +207,11 @@
   #newCatCancel:hover { color: var(--text); }
 
   /* ---------- CATEGORY DETAIL VIEW ---------- */
-  #detail {
+    #detail {
     position: absolute; inset: 0; padding: 84px 24px 100px;
     display: none; flex-direction: column; align-items: center;
     opacity: 0; transition: opacity .3s;
+    overflow-y: auto;   /* landscape: short viewport scrolls instead of clipping */
   }
   #detail.show { display:flex; opacity:1; }
   /* ITEM 11 — detail bar restructures to TWO ROWS everywhere (no breakpoint split):
@@ -246,7 +247,8 @@
   }
   #addNoteBar:hover { border-style: solid; background: rgba(109,74,255,.12); transform: translateY(-2px); }
 
-  #notesList { width: min(760px, 100%); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    #notesList { width: min(760px, 100%); display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+               flex: 1 1 auto; min-height: 0; }   /* landscape: shrink + scroll internally as a flex child */
   .note {
     display: flex; align-items: center; gap: 14px;
     background: var(--panel); border: 1px solid rgba(255,255,255,.07);
@@ -471,13 +473,11 @@
   }
   .catOpt.sel { border-color: var(--accent); background: rgba(109,74,255,.18); transform: scale(1.06); box-shadow: 0 0 18px rgba(109,74,255,.3); }
 
-    #prioRow, #editPrioRow { display: flex; gap: 10px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
-  #prioRow::-webkit-scrollbar, #editPrioRow::-webkit-scrollbar { display: none; }
+     #prioRow { display: flex; gap: 10px; margin-top: 8px; }
   .prio {
-    flex: 1 0 calc((100% - 20px) / 3); min-width: 0;   /* E3: 3 visible per screen; 4+ scrolls sideways */
-    padding: 12px 0; border-radius: 12px; border: 1.5px solid transparent;
+    flex: 1; padding: 12px 0; border-radius: 12px; border: 1.5px solid transparent;
     background: rgba(255,255,255,.04); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
-    transition: all .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: all .15s;
   }
     .prio { --lvl-color: var(--muted); }
   .prio.sel { background: color-mix(in srgb, var(--lvl-color) 18%, transparent); border-color: var(--lvl-color); color: var(--lvl-color); }
