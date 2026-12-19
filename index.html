@@ -301,6 +301,9 @@
                      max-width: 100%; overflow-x: auto; }
     #notesList.lanes .zoneCol { flex: 1; min-width: 200px; min-height: 140px; }
 #notesList.lanes .zoneCol.emptyZone { flex: .35; min-width: 120px; opacity: .75; }
+  /* E3: 6+ levels in lanes mode — lanes hold a readable width and scroll sideways instead of squeezing */
+  #notesList.lanes.manyLvls .zoneCol { flex: 0 0 200px; }
+  #notesList.lanes.manyLvls .zoneCol.emptyZone { flex: 0 0 140px; }
   .emptyZone .zoneHead { font-size: 11px; letter-spacing: .5px; padding: 10px 12px; }
   .emptyZone .zline, .emptyZone .zcount { display: none; }
   
@@ -468,11 +471,13 @@
   }
   .catOpt.sel { border-color: var(--accent); background: rgba(109,74,255,.18); transform: scale(1.06); box-shadow: 0 0 18px rgba(109,74,255,.3); }
 
-  #prioRow { display: flex; gap: 10px; margin-top: 8px; }
+    #prioRow, #editPrioRow { display: flex; gap: 10px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; }
+  #prioRow::-webkit-scrollbar, #editPrioRow::-webkit-scrollbar { display: none; }
   .prio {
-    flex: 1; padding: 12px 0; border-radius: 12px; border: 1.5px solid transparent;
+    flex: 1 0 calc((100% - 20px) / 3); min-width: 0;   /* E3: 3 visible per screen; 4+ scrolls sideways */
+    padding: 12px 0; border-radius: 12px; border: 1.5px solid transparent;
     background: rgba(255,255,255,.04); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
-    transition: all .15s;
+    transition: all .15s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
     .prio { --lvl-color: var(--muted); }
   .prio.sel { background: color-mix(in srgb, var(--lvl-color) 18%, transparent); border-color: var(--lvl-color); color: var(--lvl-color); }
@@ -1264,8 +1269,9 @@ function loadCats(){
 
   // ---------- DETAIL ----------
   function openCat(c){
-     document.getElementById('fab').style.display = 'none';
+       document.getElementById('fab').style.display = 'none';
     currentCat = c;
+    syncLaneBreadth();   // E3: per-category lane breadth (6+ levels → horizontal scroll lanes)
     document.getElementById('viewLabel').textContent = `Inside: ${c.name}`;
 
 
@@ -1906,10 +1912,14 @@ notesList.addEventListener('dragend', ()=>{
   };
   document.getElementById('globalClose').onclick = ()=> globalEl.classList.remove('show');
     globalEl.onclick = e=>{ if(e.target===globalEl){ globalEl.classList.remove('show'); disarmImport(); } };
-  function applyLayout(){
+   function applyLayout(){
     const pref = settings.layout || 'auto';
     const mode = (pref==='auto') ? (window.matchMedia('(min-width: 900px)').matches ? 'lanes' : 'stack') : pref;
     notesList.classList.toggle('lanes', mode==='lanes');
+    syncLaneBreadth();
+  }
+  function syncLaneBreadth(){
+    notesList.classList.toggle('manyLvls', !!(currentCat && levelsOf(currentCat).length >= 6));
   }
   document.querySelectorAll('#layoutRow .colBtn').forEach(b=>{
     b.onclick = ()=>{
