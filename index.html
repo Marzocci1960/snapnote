@@ -259,7 +259,65 @@
   .note .strip { width: 6px; height: 34px; border-radius: 4px; }
     .note { --lvl-color: var(--muted); }
   .note .strip { background: var(--lvl-color); box-shadow: 0 0 10px color-mix(in srgb, var(--lvl-color) 55%, transparent); }
+    
+    /* ---------- TROPHY WALL ERA (T1) — brick plate, COMPLETED seal, slam, terminal pill ---------- */
+  .note.done {
+    background:
+      repeating-linear-gradient(180deg, rgba(0,0,0,.30) 0 2px, transparent 2px 13px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.20) 0 2px, transparent 2px 30px),
+      color-mix(in srgb, var(--lvl-color) 24%, var(--panel));
+    border-color: color-mix(in srgb, var(--lvl-color) 55%, transparent);
+  }
+  .note .seal {
+    flex-shrink: 0; font-size: 9px; font-weight: 800; letter-spacing: 1.2px;
+    color: var(--lvl-color); transform: rotate(-6deg);
+    border: 1.5px solid color-mix(in srgb, var(--lvl-color) 70%, transparent);
+    background: color-mix(in srgb, var(--lvl-color) 12%, transparent);
+    border-radius: 6px; padding: 3px 7px; pointer-events: none; white-space: nowrap;
+  }
+  @keyframes stampSlam {
+    0%   { transform: scale(2.2) rotate(-16deg); opacity: 0; }
+    60%  { transform: scale(.94) rotate(-6deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-6deg); }
+  }
+  .note.slam .seal { animation: stampSlam .45s cubic-bezier(.2,.8,.2,1) both; }
+  @media (prefers-reduced-motion: reduce){ .note.slam .seal { animation: none; } }
+  .pill.term {
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.22) 0 2px, transparent 2px 7px),
+                color-mix(in srgb, var(--lvl-color) 22%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--lvl-color) 30%, transparent) inset;
+  }
+  
+  /* ---------- TROPHY WALL ERA (T1) — brick plate, COMPLETED seal, slam, terminal pill ---------- */
+  .note.done {
+    background:
+      repeating-linear-gradient(180deg, rgba(0,0,0,.30) 0 2px, transparent 2px 13px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.20) 0 2px, transparent 2px 30px),
+      color-mix(in srgb, var(--lvl-color) 24%, var(--panel));
+    border-color: color-mix(in srgb, var(--lvl-color) 55%, transparent);
+  }
+  .note .seal {
+    flex-shrink: 0; font-size: 9px; font-weight: 800; letter-spacing: 1.2px;
+    color: var(--lvl-color); transform: rotate(-6deg);
+    border: 1.5px solid color-mix(in srgb, var(--lvl-color) 70%, transparent);
+    background: color-mix(in srgb, var(--lvl-color) 12%, transparent);
+    border-radius: 6px; padding: 3px 7px; pointer-events: none; white-space: nowrap;
+  }
+  @keyframes stampSlam {
+    0%   { transform: scale(2.2) rotate(-16deg); opacity: 0; }
+    60%  { transform: scale(.94) rotate(-6deg); opacity: 1; }
+    100% { transform: scale(1) rotate(-6deg); }
+  }
+  .note.slam .seal { animation: stampSlam .45s cubic-bezier(.2,.8,.2,1) both; }
+  @media (prefers-reduced-motion: reduce){ .note.slam .seal { animation: none; } }
+  .pill.term {
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.22) 0 2px, transparent 2px 7px),
+                color-mix(in srgb, var(--lvl-color) 22%, transparent);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--lvl-color) 30%, transparent) inset;
+  }
     .note .txtWrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+
+  .note .txtWrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
     .note .txt { font-size: 15px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }   /* ITEM 8/10: render saved newlines */
   .note .meta { font-size: 11px; color: var(--muted); }
   .note .del { background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; padding:4px 6px; border-radius:6px; }
@@ -735,7 +793,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
-            <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Registry · v75</div>
+    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v78</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
@@ -1048,11 +1106,12 @@ function loadCats(){
     const row = notesList.querySelector(`.note[data-nid="${nid}"]`);
 
     if(!n || !row) return;
-        row.className = 'note';
+        const done = levelIsTerminal(n.cat, n.p);
+    row.className = 'note' + (done ? ' done' : '');
     row.style.setProperty('--lvl-color', levelColor(n.cat, n.p));
        row.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
-  <button class="del" title="Delete">✕</button>`;
+  ${done ? '<span class="seal">COMPLETED</span>' : ''}<button class="del" title="Delete">✕</button>`;
       row.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
     row.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
   }
@@ -1080,13 +1139,24 @@ function loadCats(){
     return (l && l.color) ? l.color : (LEGACY_COLORS[p] || '#8b8aa3');
   }
 
+  function levelIsTerminal(catId, p){
+    const c = CATS.find(k=>k.id===catId);
+    const l = c ? levelById(c, p) : null;
+    return !!(l && l.terminal);
+  }
+
+  function levelIsTerminal(catId, p){
+    const c = CATS.find(k=>k.id===catId);
+    const l = c ? levelById(c, p) : null;
+    return !!(l && l.terminal);
+  }
 
 
   function renderDetailCounts(c){
     if(!c) return;
     document.getElementById('detailCounts').innerHTML = levelsOf(c).map(l=>{
       const n = countFor(c.id, l.id);
-          return n ? `<div class="pill" style="--lvl-color:${l.color}"><span class="dot"></span>${n}</div>` : '';
+      return n ? `<div class="pill${l.terminal ? ' term' : ''}" style="--lvl-color:${l.color}"><span class="dot"></span>${n}</div>` : '';
     }).join('');
   }
   // R3 — priority buttons are built from the category's level registry, not static HTML
@@ -1141,7 +1211,7 @@ function loadCats(){
 
                <div class="sub">${total} note${total!==1?'s':''} captured</div>
         <div class="counts">
-                   ${cnts.map(e => e.n ? `<div class="pill" style="--lvl-color:${e.l.color}"><span class="dot"></span>${e.n}</div>` : '').join('')}
+               ${cnts.map(e => e.n ? `<div class="pill${e.l.terminal ? ' term' : ''}" style="--lvl-color:${e.l.color}"><span class="dot"></span>${e.n}</div>` : '').join('')}
           ${!total? '<div class="sub" style="margin:0">empty</div>':''}
         </div>
         <div class="openCue">view notes →</div>
@@ -1317,12 +1387,13 @@ function loadCats(){
       zn.forEach(n=>{
 
                const el = document.createElement('div');
-        el.className = 'note';
+        const done = levelIsTerminal(n.cat, n.p);
+        el.className = 'note' + (done ? ' done' : '');
         el.style.setProperty('--lvl-color', levelColor(n.cat, n.p));
         el.style.animationDelay = (seq++ * 0.05)+'s';
                 el.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
-  <button class="del" title="Delete">✕</button>`;
+  ${done ? '<span class="seal">COMPLETED</span>' : ''}<button class="del" title="Delete">✕</button>`;
               el.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
         el.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
         el.draggable = true;
@@ -1577,10 +1648,15 @@ notesList.addEventListener('dragend', ()=>{
 
           const movedNid = dragging.dataset.nid;
 
-      setTimeout(()=>{
+          setTimeout(()=>{
                 repaintNote(movedNid);
-        // refresh the detail-view pill counts too (strip + pills tell the same story)
-          if(currentCat) renderDetailCounts(currentCat);
+        if(currentCat) renderDetailCounts(currentCat);
+        const mn = findByNid(movedNid);
+        if(mn && levelIsTerminal(mn.cat, mn.p)){
+          const row = notesList.querySelector(`.note[data-nid="${movedNid}"]`);
+          if(row) row.classList.add('slam');            // T5: stamp-slam on explicit arrival
+          toast('COMPLETED ✓');
+        }
       }, 320); // settle-then-recolor, one row + pill bar only
     }
   });
@@ -2208,18 +2284,24 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
   function closeEdit(){ editEl.classList.remove('show'); editTarget = null; }
    editInput.addEventListener('input', ()=> autoGrow(editInput));   // ITEM 8/10: same auto-grow; Enter types newlines in here too
   document.getElementById('editSave').onclick = ()=>{
-    if(!editTarget) return;
+    const target = editTarget;
+    if(!target) return;
     const txt = editInput.value.trim();
     if(!txt){ editInput.focus(); return; }
-      editTarget.txt = txt; editTarget.p = editPrio; editTarget.cat = editCatSel; editTarget.est = editEst;
-            editTarget.ts = Date.now();   // touch-stamp: every edit renews the merge referee's witness — last touch wins
-     if(editTarget.zone !== editPrio){
-      editTarget.zone = editPrio;
-      editTarget.idx = maxIdx(editCatSel, editPrio) + 1;
+      target.txt = txt; target.p = editPrio; target.cat = editCatSel; target.est = editEst;
+      target.ts = Date.now();   // touch-stamp: every edit renews the merge referee's witness — last touch wins
+     const movedZone = target.zone !== editPrio;
+     if(movedZone){
+      target.zone = editPrio;
+      target.idx = maxIdx(editCatSel, editPrio) + 1;
     }
     saveNotes(); closeEdit(); renderSpace();
-    toast('Note updated ✓');
     if(currentCat) openCat(currentCat);
+    if(movedZone && levelIsTerminal(target.cat, editPrio)){
+      const row = notesList.querySelector(`.note[data-nid="${target.nid}"]`);
+      if(row) row.classList.add('slam');              // T5: explicit arrival → stamp slam + toast
+      toast('COMPLETED ✓');
+    } else toast('Note updated ✓');
   };
   document.getElementById('editCancel').onclick = closeEdit;
    document.getElementById('editDelete').onclick = ()=>{
