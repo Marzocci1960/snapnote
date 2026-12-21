@@ -268,17 +268,20 @@
       color-mix(in srgb, var(--lvl-color) 24%, var(--panel));
     border-color: color-mix(in srgb, var(--lvl-color) 55%, transparent);
   }
+  .note { position: relative; }
   .note .seal {
-    flex-shrink: 0; font-size: 9px; font-weight: 800; letter-spacing: 1.2px;
-    color: var(--lvl-color); transform: rotate(-6deg);
-    border: 1.5px solid color-mix(in srgb, var(--lvl-color) 70%, transparent);
-    background: color-mix(in srgb, var(--lvl-color) 12%, transparent);
-    border-radius: 6px; padding: 3px 7px; pointer-events: none; white-space: nowrap;
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%) rotate(-6deg);
+    font-size: 20px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--lvl-color); opacity: .42;
+    border: 2.5px solid currentColor; border-radius: 8px;
+    padding: 2px 12px; pointer-events: none; white-space: nowrap;
+    max-width: 88%; overflow: hidden; text-overflow: ellipsis;
   }
   @keyframes stampSlam {
-    0%   { transform: scale(2.2) rotate(-16deg); opacity: 0; }
-    60%  { transform: scale(.94) rotate(-6deg); opacity: 1; }
-    100% { transform: scale(1) rotate(-6deg); }
+    0%   { transform: translate(-50%,-50%) scale(2.2) rotate(-16deg); opacity: 0; }
+    60%  { transform: translate(-50%,-50%) scale(.94) rotate(-6deg); opacity: .42; }
+    100% { transform: translate(-50%,-50%) scale(1) rotate(-6deg); opacity: .42; }
   }
   .note.slam .seal { animation: stampSlam .45s cubic-bezier(.2,.8,.2,1) both; }
   @media (prefers-reduced-motion: reduce){ .note.slam .seal { animation: none; } }
@@ -447,8 +450,12 @@
   .lvlTerm.on { color: var(--yellow); border-color: var(--yellow); }
   .lvlMove:disabled { opacity: .3; cursor: default; }
   .lvlDel:hover { color: var(--red); border-color: var(--red); }
-  .lvlPaint { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 10px; }
-  .lvlPreset { width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid rgba(255,255,255,.2); cursor: pointer; }
+  .lvlPaint { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; padding: 6px 2px 10px; }
+  .lvlPreset { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.2); cursor: pointer; padding: 0; }
+  .lvlStampWrap { padding: 0 2px 10px; }
+  .lvlStamp { width: 100%; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
+              color: var(--text); font-size: 12px; padding: 7px 9px; border-radius: 8px; outline: none; }
+  .lvlStamp:focus { border-color: var(--accent); }
   .lvlHex { flex: 1; min-width: 90px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
             color: var(--text); font-size: 12px; padding: 5px 8px; border-radius: 8px; outline: none; }
   /* ---------- CATEGORY DELETE CONFIRM (Item 1 — shared popup chassis) ---------- */
@@ -793,7 +800,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
-    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v78</div>
+    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v79</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
@@ -974,9 +981,10 @@
       const id = (typeof l.id === 'string') ? l.id.slice(0,40) : '';
       const label = (typeof l.label === 'string') ? l.label.slice(0,30) : '';
       if(!id || !label) return null;
-      return { id, label,
-                              color: hexNorm(l.color) || '#3ddc84',
-               terminal: l.terminal === true };
+            return { id, label,
+               color: hexNorm(l.color) || '#3ddc84',
+               terminal: l.terminal === true,
+               stamp: (typeof l.stamp === 'string') ? l.stamp.slice(0,20) : undefined };
     }).filter(Boolean);
     return out.length ? out : null;
   }
@@ -1111,10 +1119,19 @@ function loadCats(){
     row.style.setProperty('--lvl-color', levelColor(n.cat, n.p));
        row.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
-  ${done ? '<span class="seal">COMPLETED</span>' : ''}<button class="del" title="Delete">✕</button>`;
+   ${(()=>{ const st = levelStamp(n.cat, n.p); return st ? `<span class="seal">${escHtml(st)}</span>` : ''; })()}<button class="del" title="Delete">✕</button>`;
       row.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
     row.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
   }
+
+  function escHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+  function levelStamp(catId, p){
+    const c = CATS.find(k=>k.id===catId);
+    const l = c ? levelById(c, p) : null;
+    if(!l || !l.terminal) return '';
+    return (l.stamp === undefined) ? 'COMPLETED' : l.stamp;   // '' = no stamp
+  }
+
   function relTime(ts){
     const s = Math.floor((Date.now()-ts)/1000);
     if(s < 60) return 'just now';
@@ -1733,7 +1750,8 @@ notesList.addEventListener('dragend', ()=>{
   // ---------- E2 — LEVEL EDITOR ----------
   const lvlEditorEl = document.getElementById('lvlEditor');
   const lvlRowsEl = document.getElementById('lvlRows');
-  const LVL_PRESETS = ['#ff4d5e','#ffc93c','#3ddc84','#4da3ff','#a855f7','#ff6bb5','#2dd4bf','#ff8a3d','#8b8aa3'];
+  const LVL_HUES = ['#ff2d2d','#ff8a00','#ffd400','#2ee65a','#00d9c0','#2f9bff','#3d5cff','#a855f7','#ff3ea5','#8b8aa3'];
+  const LVL_SHADES = [1, .82, .66, .52, .40, .30];
 
   function openLvlEditor(){
     if(!currentCat) return;
@@ -1793,29 +1811,45 @@ notesList.addEventListener('dragend', ()=>{
            del.onclick = ()=> openDelLvl(l);
       row.appendChild(del);
       lvlRowsEl.appendChild(row);
+      if(l.terminal){
+        const wrap = document.createElement('div');
+        wrap.className = 'lvlStampWrap';
+        const si = document.createElement('input');
+        si.className = 'lvlStamp'; si.maxLength = 20; si.autocomplete = 'off';
+        si.placeholder = 'Stamp word — leave blank for none';
+        si.value = (l.stamp === undefined) ? 'COMPLETED' : l.stamp;
+        si.onchange = ()=>{ l.stamp = si.value.trim(); lvlCommit(); };
+        si.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault(); l.stamp = si.value.trim(); lvlCommit(); closeLvlEditor(); } };
+        wrap.appendChild(si);
+        lvlRowsEl.appendChild(wrap);
+      }
     });
   }
-  function toggleLvlPaint(row, l){
-    const open = row.nextElementSibling && row.nextElementSibling.classList.contains('lvlPaint');
+   function toggleLvlPaint(row, l){
+    const anchor = (row.nextElementSibling && row.nextElementSibling.classList.contains('lvlStampWrap')) ? row.nextElementSibling : row;
+    const open = anchor.nextElementSibling && anchor.nextElementSibling.classList.contains('lvlPaint');
     lvlRowsEl.querySelectorAll('.lvlPaint').forEach(p=>p.remove());
     if(open) return;
     const panel = document.createElement('div');
     panel.className = 'lvlPaint';
-    LVL_PRESETS.forEach(hex=>{
-      const b = document.createElement('button');
-      b.className = 'lvlPreset'; b.style.background = hex; b.title = hex;
-      b.onclick = ()=>{ l.color = hex; lvlCommit(); renderLvlRows(); };
-      panel.appendChild(b);
+    LVL_SHADES.forEach(f=>{
+      LVL_HUES.forEach(hue=>{
+        const hex = f === 1 ? hue : dimHex(hue, f);
+        const b = document.createElement('button');
+        b.className = 'lvlPreset'; b.style.background = hex; b.title = hex;
+        b.onclick = ()=>{ l.color = hex; lvlCommit(); renderLvlRows(); };
+        panel.appendChild(b);
+      });
     });
     const hexIn = document.createElement('input');
-    hexIn.className = 'lvlHex'; hexIn.placeholder = '#rrggbb'; hexIn.maxLength = 7; hexIn.value = l.color;
+    hexIn.className = 'lvlHex'; hexIn.placeholder = 'custom #rrggbb (optional)'; hexIn.maxLength = 7; hexIn.value = l.color;
     hexIn.onchange = ()=>{
       const h = hexNorm(hexIn.value);
       if(h){ l.color = h; lvlCommit(); renderLvlRows(); }
       else { toast('Not a hex color — try #ff4d5e'); hexIn.value = l.color; }
     };
     panel.appendChild(hexIn);
-    row.insertAdjacentElement('afterend', panel);
+    anchor.insertAdjacentElement('afterend', panel);
   }
   function moveLvl(i, dir){
     if(!currentCat) return;
@@ -1828,9 +1862,8 @@ notesList.addEventListener('dragend', ()=>{
   }
   function addLvl(){
     if(!currentCat) return;
-    const lvls = levelsOf(currentCat).map(l=>Object.assign({}, l));
-    const used = lvls.map(l=>l.color);
-    const pick = LVL_PRESETS.find(h=>!used.includes(h)) || LVL_PRESETS[lvls.length % LVL_PRESETS.length];
+      const lvls = levelsOf(currentCat).map(l=>Object.assign({}, l));
+    const pick = LVL_HUES[lvls.length % LVL_HUES.length];
     lvls.push({ id: 'lv' + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36),
                 label: 'NEW', color: pick, terminal: false });
     currentCat.levels = lvls;
@@ -2331,7 +2364,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
 
   // ---------- SYNC PHASE 1: EXPORT / IMPORT ----------
   function exportBackup(){
-      const payload = { schema: 6, exportedAt: new Date().toISOString(),
+        const payload = { schema: 6, exportedAt: new Date().toISOString(),
                       cats: CATS, notes: notes, settings: settings };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -2347,7 +2380,7 @@ document.querySelectorAll('#estRow .estBtn').forEach(b=>{
   function sanitizeStr(v, maxLen){ return (typeof v === 'string') ? v.slice(0, maxLen) : ''; }
 
   function importBackup(raw, mode){
-            if(!raw || ![3,5,6].includes(raw.schema) || !Array.isArray(raw.cats) || !Array.isArray(raw.notes)){
+        if(!raw || ![3,5,6,7].includes(raw.schema) || !Array.isArray(raw.cats) || !Array.isArray(raw.notes)){
       toast('Import failed — not a valid SnapNote backup'); return false;
     }
 
