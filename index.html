@@ -269,6 +269,12 @@
     border-color: color-mix(in srgb, var(--lvl-color) 55%, transparent);
   }
   .note { position: relative; }
+
+  .note.done .txt { opacity: .55; }
+  .note.done .meta { opacity: .8; }
+  @keyframes textDim { from { opacity: 1; } to { opacity: .55; } }
+  .note.slam .txt { animation: textDim .5s ease both; }
+
   .note .seal {
     position: absolute; left: 50%; top: 50%;
     transform: translate(-50%,-50%) rotate(-6deg);
@@ -284,7 +290,7 @@
     100% { transform: translate(-50%,-50%) scale(1) rotate(-6deg); opacity: .42; }
   }
   .note.slam .seal { animation: stampSlam .45s cubic-bezier(.2,.8,.2,1) both; }
-  @media (prefers-reduced-motion: reduce){ .note.slam .seal { animation: none; } }
+  @media (prefers-reduced-motion: reduce){ .note.slam .seal, .note.slam .txt { animation: none; } }
   .pill.term {
     background: repeating-linear-gradient(180deg, rgba(0,0,0,.22) 0 2px, transparent 2px 7px),
                 color-mix(in srgb, var(--lvl-color) 22%, transparent);
@@ -439,7 +445,7 @@
   #lvlEditorBox h2 { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
   #lvlEditorBox .subhead { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
   #lvlRows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-  .lvlRow { display: flex; align-items: center; gap: 6px; }
+    .lvlRow { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .lvlSwatch { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,.25); cursor: pointer; flex-shrink: 0; }
   .lvlLabel { flex: 1; min-width: 0; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
               color: var(--text); font-size: 13px; padding: 7px 9px; border-radius: 8px; outline: none; }
@@ -450,7 +456,8 @@
   .lvlTerm.on { color: var(--yellow); border-color: var(--yellow); }
   .lvlMove:disabled { opacity: .3; cursor: default; }
   .lvlDel:hover { color: var(--red); border-color: var(--red); }
-  .lvlPaint { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; padding: 6px 2px 10px; }
+  .lvlPaint { display: grid; grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 4px;
+              padding: 6px 2px 10px; width: 100%; min-width: 0; box-sizing: border-box; }
   .lvlPreset { width: 100%; aspect-ratio: 1; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.2); cursor: pointer; padding: 0; }
   .lvlStampWrap { padding: 0 2px 10px; }
   .lvlStamp { width: 100%; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12);
@@ -800,7 +807,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
-    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v79</div>
+    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v80</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
@@ -813,7 +820,8 @@
     <h2 id="lvlEditorTitle">Priority levels</h2>
     <div class="subhead">Top to bottom = zone order. ★ marks the finish line (Trophy Wall Era visuals later).</div>
     <div id="lvlRows"></div>
-    <button id="lvlAdd" class="fatBtn">＋ Add level</button>
+     <button id="lvlAdd" class="fatBtn">＋ Add level</button>
+    <button id="lvlSave" class="fatBtn">Save ✓</button>
     <button id="lvlClose" class="fatBtn ghost">Close</button>
   </div>
 </div>
@@ -1763,11 +1771,12 @@ notesList.addEventListener('dragend', ()=>{
     renderSpace();                                    // grid pills/washes repaint from the registry
     if(currentCat) openCat(currentCat);               // detail columns + counts rebuild
   }
-  function lvlCommit(){                               // every edit funnels here: save + mts stamp (last edit wins)
+   function lvlCommit(){                               // every edit funnels here: save + mts stamp (last edit wins)
     if(!currentCat) return;
     currentCat.levels = normalizeLevels(currentCat.levels) || defaultLevels();
     currentCat.mts = Date.now();
     saveCats();
+    renderLvlRows();                                  // F1: re-bind rows to the fresh objects — no stale closures
   }
   function renderLvlRows(){
     if(!currentCat) return;
@@ -1781,8 +1790,9 @@ notesList.addEventListener('dragend', ()=>{
       sw.className = 'lvlSwatch'; sw.style.background = l.color; sw.title = 'Change color';
       sw.onclick = ()=> toggleLvlPaint(row, l);
       row.appendChild(sw);
-      const inp = document.createElement('input');
+           const inp = document.createElement('input');
       inp.className = 'lvlLabel'; inp.value = l.label; inp.maxLength = 30; inp.autocomplete = 'off';
+      inp.dataset.lid = l.id;
            inp.onchange = ()=>{ const v = inp.value.trim(); if(v) l.label = v; else inp.value = l.label; lvlCommit(); };
       inp.onkeydown = e=>{ if(e.key === 'Enter'){ e.preventDefault();
         const v = inp.value.trim(); if(v) l.label = v; else inp.value = l.label;
@@ -1815,7 +1825,8 @@ notesList.addEventListener('dragend', ()=>{
         const wrap = document.createElement('div');
         wrap.className = 'lvlStampWrap';
         const si = document.createElement('input');
-        si.className = 'lvlStamp'; si.maxLength = 20; si.autocomplete = 'off';
+             si.className = 'lvlStamp'; si.maxLength = 20; si.autocomplete = 'off';
+        si.dataset.lid = l.id;
         si.placeholder = 'Stamp word — leave blank for none';
         si.value = (l.stamp === undefined) ? 'COMPLETED' : l.stamp;
         si.onchange = ()=>{ l.stamp = si.value.trim(); lvlCommit(); };
@@ -1907,6 +1918,20 @@ notesList.addEventListener('dragend', ()=>{
 
   document.getElementById('levelsBtn').onclick = openLvlEditor;
   document.getElementById('lvlAdd').onclick = addLvl;
+  document.getElementById('lvlSave').onclick = ()=>{
+    if(!currentCat) return;
+    const byId = {}; levelsOf(currentCat).forEach(x=> byId[x.id] = x);
+    lvlRowsEl.querySelectorAll('.lvlLabel').forEach(inp=>{          // flush names
+      const lv = byId[inp.dataset.lid]; if(!lv) return;
+      const v = inp.value.trim(); if(v) lv.label = v;
+    });
+    lvlRowsEl.querySelectorAll('.lvlStamp').forEach(si=>{           // flush stamp words
+      const lv = byId[si.dataset.lid]; if(!lv) return;
+      lv.stamp = si.value.trim();
+    });
+    lvlCommit();
+    toast('Levels saved ✓');
+  };
   document.getElementById('lvlClose').onclick = closeLvlEditor;
   lvlEditorEl.onclick = e=>{ if(e.target === lvlEditorEl) closeLvlEditor(); };
 
