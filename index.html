@@ -207,13 +207,17 @@
   #newCatCancel:hover { color: var(--text); }
 
   /* ---------- CATEGORY DETAIL VIEW ---------- */
-    #detail {
+  #detail {
     position: absolute; inset: 0; padding: 84px 24px 100px;
     display: none; flex-direction: column; align-items: center;
     opacity: 0; transition: opacity .3s;
-    overflow-y: auto;   /* landscape: short viewport scrolls instead of clipping */
   }
-  #detail.show { display:flex; opacity:1; }
+    #detail.show { display:flex; opacity:1; }
+  /* parked landscape work — short viewports only (phones on their side) */
+  @media (orientation: landscape) and (max-height: 500px){
+    #detail { overflow-y: auto; padding-top: 64px; padding-bottom: 28px; }
+    #notesList { flex: 0 0 auto; }
+  }
   /* ITEM 11 — detail bar restructures to TWO ROWS everywhere (no breakpoint split):
      Row 1 = full-width title, wraps to more lines if long (no ellipsis, no squeezing);
      Row 2 = Back · gear · pills. Title no longer fights buttons for width. */
@@ -247,8 +251,7 @@
   }
   #addNoteBar:hover { border-style: solid; background: rgba(109,74,255,.12); transform: translateY(-2px); }
 
-    #notesList { width: min(760px, 100%); display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
-               flex: 1 1 auto; min-height: 0; }   /* landscape: shrink + scroll internally as a flex child */
+    #notesList { width: min(760px, 100%); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
   .note {
     display: flex; align-items: center; gap: 14px;
     background: var(--panel); border: 1px solid rgba(255,255,255,.07);
@@ -808,7 +811,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
-    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v81</div>
+    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v82</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
