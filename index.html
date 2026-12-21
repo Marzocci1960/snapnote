@@ -1419,7 +1419,7 @@ function loadCats(){
         el.style.animationDelay = (seq++ * 0.05)+'s';
                 el.innerHTML = `<div class="strip"></div><div class="txtWrap"><div class="txt">${n.txt}</div>
   <div class="meta">${prioLabel(n.cat, n.p)} · ${relTime(n.ts)}</div></div>
-  ${done ? '<span class="seal">COMPLETED</span>' : ''}<button class="del" title="Delete">✕</button>`;
+   ${(()=>{ const st = levelStamp(n.cat, n.p); return st ? `<span class="seal">${escHtml(st)}</span>` : ''; })()}<button class="del" title="Delete">✕</button>`;
               el.querySelector('.del').onclick = ()=> openDelNote(n.nid);   // Item 6: confirm popup instead of instant splice
         el.onclick = (ev)=>{ if(ev.target.closest('.del')) return; openEdit(n); };
         el.draggable = true;
