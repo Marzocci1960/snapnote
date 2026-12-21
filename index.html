@@ -207,8 +207,9 @@
   #newCatCancel:hover { color: var(--text); }
 
   /* ---------- CATEGORY DETAIL VIEW ---------- */
-  #detail {
-    position: absolute; inset: 0; padding: 84px 24px 100px;
+   #detail {
+    position: fixed; inset: 0; height: 100dvh;
+    padding: 70px 24px max(16px, env(safe-area-inset-bottom));
     display: none; flex-direction: column; align-items: center;
     opacity: 0; transition: opacity .3s;
   }
@@ -221,7 +222,7 @@
   /* ITEM 11 — detail bar restructures to TWO ROWS everywhere (no breakpoint split):
      Row 1 = full-width title, wraps to more lines if long (no ellipsis, no squeezing);
      Row 2 = Back · gear · pills. Title no longer fights buttons for width. */
-  #detail .bar { width: min(760px, 100%); display:flex; flex-direction:column; align-items:stretch; gap:10px; margin-bottom:18px; }
+  #detail .bar { width: 100%; display:flex; flex-direction:column; align-items:stretch; gap:10px; margin-bottom:18px; }
   #detailTitleRow { width:100%; }
   #detailTitle { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
   #detailCtrlRow { display:flex; align-items:center; gap:14px; width:100%; }
@@ -251,7 +252,8 @@
   }
   #addNoteBar:hover { border-style: solid; background: rgba(109,74,255,.12); transform: translateY(-2px); }
 
-    #notesList { width: min(760px, 100%); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+      #notesList { width: 100%; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+                 flex: 1 1 auto; min-height: 0; }   /* full width, fills the detail view, scrolls internally */
   .note {
     display: flex; align-items: center; gap: 14px;
     background: var(--panel); border: 1px solid rgba(255,255,255,.07);
@@ -300,33 +302,6 @@
     box-shadow: 0 0 12px color-mix(in srgb, var(--lvl-color) 30%, transparent) inset;
   }
   
-  /* ---------- TROPHY WALL ERA (T1) — brick plate, COMPLETED seal, slam, terminal pill ---------- */
-  .note.done {
-    background:
-      repeating-linear-gradient(180deg, rgba(0,0,0,.30) 0 2px, transparent 2px 13px),
-      repeating-linear-gradient(90deg, rgba(0,0,0,.20) 0 2px, transparent 2px 30px),
-      color-mix(in srgb, var(--lvl-color) 24%, var(--panel));
-    border-color: color-mix(in srgb, var(--lvl-color) 55%, transparent);
-  }
-  .note .seal {
-    flex-shrink: 0; font-size: 9px; font-weight: 800; letter-spacing: 1.2px;
-    color: var(--lvl-color); transform: rotate(-6deg);
-    border: 1.5px solid color-mix(in srgb, var(--lvl-color) 70%, transparent);
-    background: color-mix(in srgb, var(--lvl-color) 12%, transparent);
-    border-radius: 6px; padding: 3px 7px; pointer-events: none; white-space: nowrap;
-  }
-  @keyframes stampSlam {
-    0%   { transform: scale(2.2) rotate(-16deg); opacity: 0; }
-    60%  { transform: scale(.94) rotate(-6deg); opacity: 1; }
-    100% { transform: scale(1) rotate(-6deg); }
-  }
-  .note.slam .seal { animation: stampSlam .45s cubic-bezier(.2,.8,.2,1) both; }
-  @media (prefers-reduced-motion: reduce){ .note.slam .seal { animation: none; } }
-  .pill.term {
-    background: repeating-linear-gradient(180deg, rgba(0,0,0,.22) 0 2px, transparent 2px 7px),
-                color-mix(in srgb, var(--lvl-color) 22%, transparent);
-    box-shadow: 0 0 12px color-mix(in srgb, var(--lvl-color) 30%, transparent) inset;
-  }
     .note .txtWrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
   .note .txtWrap { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -369,7 +344,7 @@
   #notesList::-webkit-scrollbar-thumb:hover { background: rgba(109,74,255,.6); }
   #notesList { scrollbar-width: thin; scrollbar-color: rgba(109,74,255,.35) transparent; }
 
-    #notesList.lanes { flex-direction: row; align-items: flex-start; gap: 14px; width: min(1000px, 100%);
+       #notesList.lanes { flex-direction: row; align-items: flex-start; gap: 14px; width: 100%;
                      max-width: 100%; overflow-x: auto; }
     #notesList.lanes .zoneCol { flex: 1; min-width: 200px; min-height: 140px; }
 #notesList.lanes .zoneCol.emptyZone { flex: .35; min-width: 120px; opacity: .75; }
@@ -811,7 +786,7 @@
       </div>
       <div class="status" id="shareStatus">share</div>
     </div>
-    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v82</div>
+    <div class="subhead" style="text-align:center; margin:14px 0 0;">HEAVY era · Road B · Trophy Wall · v83</div>
     <button id="globalClose">Close</button>
   </div>
 </div>
